@@ -1,3 +1,4 @@
+2026.11.27. Reflected new specifications of zColChkAABox3D, zColChkBox3D, zColChkPH3D and zPH3DPointIsInside with the margin. [rk_cd]
 2026.11.13. Removed a redundant normalization of the outer product of two orthogonal unit vectors in a test. [test]
 2026.11.12. Reflected new specification of zVec3DNormalizeDRC. [test]
 2026.11.03. Added cd_reg_test (thanks to Naoki Wakisaka). [test]
