@@ -11,13 +11,12 @@ bool assert_joint_assign_one(char *str, int size)
   rkJoint j;
   bool ret;
 
-  ret = rkJointAssignByStr( &j, str ) != NULL;
-  if( size >= 0 ){
-    ret = ret && strcmp( str, rkJointTypeStr(&j) ) == 0 && rkJointDOF(&j) == size;
+  if( ( ret = rkJointAssignByStr( &j, str ) != NULL ) ){
+    ret = size >= 0 && strcmp( str, rkJointTypeStr(&j) ) == 0 && rkJointDOF(&j) == size;
+    rkJointDestroy( &j );
   } else{
-    ret = ret == false;
+    ret = size < 0;
   }
-  rkJointDestroy( &j );
   return ret;
 }
 
