@@ -1,3 +1,4 @@
+2026.11.28. Abolished rkCDColChkOBBVert, and removed _rkCDColChkOBBVert, _rkCDCellPHToOBB and a member _ph_is_obb of rkCDCellDat, and the restoration of the polyhedron in _rkCDCellUpdatePH. [rk_cd]
 2026.11.28. Modified the rule of the name of the output file in rk_chain2multishape. [app]
 2026.11.28. Debugged rkCDColChkVert, rkCDColChkOBBVert, rkCDColVolBREPVert and rkCDColVolCC3DVert to register vertices inside of the other polyhedron with the closest point on its boundary, which is found by _rkCDPH3DBoundaryClosest instead of zPH3DClosest in _rkCDVertNorm. [rk_cd]
 2026.11.28. Debugged _rkCDVertReg for the vertex-based collision checks to transform the contact axes of a vertex only by the attitude of the link. [rk_cd]

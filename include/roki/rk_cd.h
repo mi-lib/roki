@@ -35,7 +35,6 @@ ZDEF_STRUCT( __ROKI_CLASS_EXPORT, rkCDCellDat ){
   bool _ph_is_uptodate; /* check if polyhedron is up-to-date */
   bool _ph_is_closed;   /* check if polyhedron is closed and oriented outward */
   bool _ph_is_convex;   /* check if polyhedron is convex */
-  bool _ph_is_obb;      /* check if polyhedron is replaced by the oriented bounding box */
   /*! \endcond */
 };
 ZEDA_DEF_LIST_CLASS( rkCDCellList, rkCDCell, rkCDCellDat );
@@ -154,7 +153,6 @@ __ROKI_EXPORT bool rkCDColChkAABB(rkCD *cd);     /* AABB */
 __ROKI_EXPORT bool rkCDColChkOBB(rkCD *cd);      /* AABB->OBB */
 __ROKI_EXPORT bool rkCDColChkGJK(rkCD *cd);      /* AABB->OBB->GJK */
 __ROKI_EXPORT void rkCDColChkVert(rkCD *cd);     /* AABB->OBB->Vert(PH) */
-__ROKI_EXPORT void rkCDColChkOBBVert(rkCD *cd);  /* AABB->OBB->Vert(OBB) */
 
 __ROKI_EXPORT void rkCDColChkGJKOnly(rkCD *cd);  /* GJK */
 
