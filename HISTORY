@@ -1,3 +1,5 @@
+2026.11.28. Added cd_test to test rkCDColVolCC3D for convex, non-convex and not closed polyhedra, and rkCDColVolCC3DVert for pairs with and without contact information. [test]
+2026.11.28. Added cd_test to test rkCDColChkVert for the vertices newly registered and inherited from the previous step, and their contact axes. [test]
 2026.11.28. Abolished rkCDColChkOBBVert, and removed _rkCDColChkOBBVert, _rkCDCellPHToOBB and a member _ph_is_obb of rkCDCellDat, and the restoration of the polyhedron in _rkCDCellUpdatePH. [rk_cd]
 2026.11.28. Modified the rule of the name of the output file in rk_chain2multishape. [app]
 2026.11.28. Debugged rkCDColChkVert, rkCDColChkOBBVert, rkCDColVolBREPVert and rkCDColVolCC3DVert to register vertices inside of the other polyhedron with the closest point on its boundary, which is found by _rkCDPH3DBoundaryClosest instead of zPH3DClosest in _rkCDVertNorm. [rk_cd]

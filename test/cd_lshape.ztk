@@ -1,0 +1,51 @@
+[roki::chain]
+name: cd_lshape
+
+% union of [0,2]x[0,1]x[0,1] and [0,1]x[0,2]x[0,1], which is not convex
+[zeo::shape]
+name: lshape
+type: polyhedron
+vert: 0 ( 2, 1, 0 )
+vert: 1 ( 2, 0, 0 )
+vert: 2 ( 0, 0, 0 )
+vert: 3 ( 0, 1, 0 )
+vert: 4 ( 1, 1, 0 )
+vert: 5 ( 2, 0, 1 )
+vert: 6 ( 0, 0, 1 )
+vert: 7 ( 0, 1, 1 )
+vert: 8 ( 0, 2, 0 )
+vert: 9 ( 1, 2, 0 )
+vert: 10 ( 0, 2, 1 )
+vert: 11 ( 2, 1, 1 )
+vert: 12 ( 1, 1, 1 )
+vert: 13 ( 1, 2, 1 )
+face: 0 1 2
+face: 0 2 3
+face: 0 3 4
+face: 1 5 6
+face: 6 2 1
+face: 2 6 7
+face: 7 3 2
+face: 8 9 4
+face: 4 3 8
+face: 3 7 10
+face: 10 8 3
+face: 0 11 5
+face: 5 1 0
+face: 7 6 5
+face: 7 5 11
+face: 11 12 7
+face: 8 10 13
+face: 13 9 8
+face: 9 13 12
+face: 12 4 9
+face: 0 4 12
+face: 12 11 0
+face: 10 7 12
+face: 12 13 10
+
+[roki::link]
+name: lshape
+jointtype: float
+mass: 1
+shape: lshape

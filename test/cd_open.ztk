@@ -1,0 +1,31 @@
+[roki::chain]
+name: cd_open
+
+% a unit cube [0,1]^3 without the top face, which is not closed
+[zeo::shape]
+name: open
+type: polyhedron
+vert: 0 ( 0, 0, 0 )
+vert: 1 ( 1, 0, 0 )
+vert: 2 ( 0, 1, 0 )
+vert: 3 ( 1, 1, 0 )
+vert: 4 ( 0, 0, 1 )
+vert: 5 ( 1, 0, 1 )
+vert: 6 ( 0, 1, 1 )
+vert: 7 ( 1, 1, 1 )
+face: 0 6 2
+face: 0 4 6
+face: 1 3 7
+face: 1 7 5
+face: 0 1 5
+face: 0 5 4
+face: 2 7 3
+face: 2 6 7
+face: 0 3 1
+face: 0 2 3
+
+[roki::link]
+name: open
+jointtype: float
+mass: 1
+shape: open

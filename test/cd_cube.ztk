@@ -1,0 +1,16 @@
+[roki::chain]
+name: cd_cube
+
+[zeo::shape]
+name: cube
+type: box
+center: 0.5, 0.5, 0.5
+depth: 1
+width: 1
+height: 1
+
+[roki::link]
+name: cube
+jointtype: float
+mass: 1
+shape: cube
