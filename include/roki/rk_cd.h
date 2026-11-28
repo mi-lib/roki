@@ -33,6 +33,9 @@ ZDEF_STRUCT( __ROKI_CLASS_EXPORT, rkCDCellDat ){
   /*! \cond */
   bool _bb_is_uptodate; /* check if bounding box is up-to-date */
   bool _ph_is_uptodate; /* check if polyhedron is up-to-date */
+  bool _ph_is_closed;   /* check if polyhedron is closed and oriented outward */
+  bool _ph_is_convex;   /* check if polyhedron is convex */
+  bool _ph_is_obb;      /* check if polyhedron is replaced by the oriented bounding box */
   /*! \endcond */
 };
 ZEDA_DEF_LIST_CLASS( rkCDCellList, rkCDCell, rkCDCellDat );
@@ -127,6 +130,16 @@ __ROKI_EXPORT void rkCDDestroy(rkCD *cd);
 __ROKI_EXPORT void rkCDReset(rkCD *cd);
 __ROKI_EXPORT void rkCDSetDefaultFricType(rkCD *cd, rkContactFricType type);
 
+/*! \brief register a kinematic chain to a collision detector.
+ *
+ * rkCDChainReg() registers all shapes of a kinematic chain \a chain to a collision detector \a cd,
+ * and registers pairs of them with those already registered.
+ * In registering pairs, \a chain is temporarily set for the neutral posture, and a pair of shapes of
+ * \a chain that are in collision at the posture is excluded from candidates of collision checking.
+ * The posture of \a chain is restored after the registration.
+ * \return
+ * rkCDChainReg() returns a pointer \a cd if it succeeds. Otherwise, it returns the null pointer.
+ */
 __ROKI_EXPORT rkCD *rkCDChainReg(rkCD *cd, rkChain *chain, rkCDCellType type);
 __ROKI_EXPORT void rkCDChainUnreg(rkCD *cd, rkChain *chain);
 
@@ -151,6 +164,9 @@ __ROKI_EXPORT void rkCDColVolBREP(rkCD *cd);     /* AABB->OBB->BREP->CH */
 __ROKI_EXPORT void rkCDColVolBREPFast(rkCD *cd); /* AABB->OBB->BREP->CH(Fast) */
 
 __ROKI_EXPORT void rkCDColVolBREPVert(rkCD *cd); /* AABB->OBB->BREP->CH, Vert */
+
+__ROKI_EXPORT void rkCDColVolCC3D(rkCD *cd);     /* AABB->OBB->GJK->CC3D */
+__ROKI_EXPORT void rkCDColVolCC3DVert(rkCD *cd); /* AABB->OBB->GJK->CC3D, Vert */
 
 /* for fd */
 __ROKI_EXPORT ZEDA_DEF_LIST_QUICKSORT_PROTOTYPE( rkCDPlaneList, rkCDPlane );

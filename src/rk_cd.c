@@ -18,6 +18,9 @@ static void _rkCDCellInit(rkCDCell *cell)
   zAABox3DInit( &cell->data.aabb );
   zBox3DInit( &cell->data.obb );
   zPH3DInit( &cell->data.ph );
+  cell->data._ph_is_closed = false;
+  cell->data._ph_is_convex = false;
+  cell->data._ph_is_obb = false;
 }
 
 /* create a collision detection cell. */
@@ -43,6 +46,10 @@ static rkCDCell *_rkCDCellCreate(rkCDCell *cell, rkChain *chain, rkLink *link, z
   zVec3DDataDestroy( &data );
 
   if( !zPH3DClone( zShape3DPH(cell->data.shape), &cell->data.ph ) ) return NULL;
+  /* the closedness and the convexity are invariant under rigid motions, so that they are checked
+   * only once here to choose the operations of the cell complex for the collision volume. */
+  cell->data._ph_is_closed = zPH3DIsClosed( zShape3DPH(cell->data.shape) ) && zPH3DVolume( zShape3DPH(cell->data.shape) ) > 0;
+  cell->data._ph_is_convex = cell->data._ph_is_closed && zPH3DIsConvex( zShape3DPH(cell->data.shape) );
   zPH3DXform( zShape3DPH(cell->data.shape), rkLinkWldFrame(cell->data.link), &cell->data.ph );
 
   zBox3DXform( &cell->data.bb, rkLinkWldFrame(cell->data.link), &cell->data.obb );
@@ -66,7 +73,11 @@ rkCDCell *rkCDCellReg(rkCDCellList *clist, rkChain *chain, rkLink *link, zShape3
     ZALLOCERROR();
     return NULL;
   }
-  if( !_rkCDCellCreate( cell, chain, link, shape, type ) ) return NULL;
+  if( !_rkCDCellCreate( cell, chain, link, shape, type ) ){
+    _rkCDCellDestroy( cell );
+    zFree( cell );
+    return NULL;
+  }
   zListInsertHead( clist, cell );
   return cell;
 }
@@ -81,8 +92,33 @@ static void _rkCDCellUpdateBB(rkCDCell *cell)
 
 static void _rkCDCellUpdatePH(rkCDCell *cell)
 {
+  if( cell->data._ph_is_obb ){ /* restore the polyhedron replaced by the bounding box */
+    zPH3DDestroy( &cell->data.ph );
+    if( !zPH3DClone( zShape3DPH(cell->data.shape), &cell->data.ph ) ) return;
+    cell->data._ph_is_obb = false;
+  }
   zPH3DXform( zShape3DPH(cell->data.shape), rkLinkWldFrame(cell->data.link), &cell->data.ph );
   cell->data._ph_is_uptodate = true;
+}
+
+/* replace the polyhedron of a cell by its oriented bounding box. Once replaced, only the vertices are
+ * updated, so that the addresses of the vertices referred from the list of vertices are kept. */
+static bool _rkCDCellPHToOBB(rkCDCell *cell)
+{
+  int i;
+
+  if( !cell->data._ph_is_obb ){
+    zPH3DDestroy( &cell->data.ph );
+    if( !zBox3DToPH( &cell->data.obb, &cell->data.ph ) ) return false;
+    cell->data._ph_is_obb = true;
+  } else{
+    for( i=0; i<zPH3DVertNum(&cell->data.ph); i++ )
+      zBox3DVert( &cell->data.obb, i, zPH3DVert(&cell->data.ph,i) );
+    for( i=0; i<zPH3DFaceNum(&cell->data.ph); i++ )
+      zTri3DCalcNorm( zPH3DFace(&cell->data.ph,i) );
+  }
+  cell->data._ph_is_uptodate = false;
+  return true;
 }
 
 /* update the bounding box of a collision detection cell. */
@@ -95,7 +131,8 @@ void rkCDCellUpdateBB(rkCDCell *cell)
 /* update the polyhedron of a collision detection cell. */
 void rkCDCellUpdatePH(rkCDCell *cell)
 {
-  if( cell->data.type == RK_CD_CELL_STAT || cell->data._ph_is_uptodate ) return;
+  if( !cell->data._ph_is_obb &&
+      ( cell->data.type == RK_CD_CELL_STAT || cell->data._ph_is_uptodate ) ) return;
   _rkCDCellUpdatePH( cell );
 }
 
@@ -376,7 +413,6 @@ static bool _rkCDColChkAABB(rkCD *cd)
 
   is_col = false;
   zListForEach( &cd->plist, cp ){
-    /* TO BE MODIFIED */
     rkCDCellUpdateBB( cp->data.cell[0] );
     rkCDCellUpdateBB( cp->data.cell[1] );
     if( zColChkAABox3D( &cp->data.cell[0]->data.aabb, &cp->data.cell[1]->data.aabb, 0 ) ){
@@ -413,7 +449,6 @@ static bool _rkCDColChkGJK(rkCD *cd)
   is_col = false;
   zListForEach( &cd->plist, cp ){
     if( cp->data.is_col ){
-      /* TO BE MODIFIED */
       rkCDCellUpdatePH( cp->data.cell[0] );
       rkCDCellUpdatePH( cp->data.cell[1] );
       if( !zColChkPH3D( &cp->data.cell[0]->data.ph, &cp->data.cell[1]->data.ph, zTOL, &v1, &v2 ) )
@@ -451,7 +486,6 @@ void rkCDColChkGJKOnly(rkCD *cd)
   if( zListIsEmpty( &cd->plist ) ) return;
   rkCDReset( cd );
   zListForEach( &cd->plist, cp ){
-    /* TO BE MODIFIED */
     rkCDCellUpdatePH( cp->data.cell[0] );
     rkCDCellUpdatePH( cp->data.cell[1] );
     if( zColChkPH3D( &cp->data.cell[0]->data.ph, &cp->data.cell[1]->data.ph, zTOL, &v1, &v2 ) )
@@ -459,9 +493,25 @@ void rkCDColChkGJKOnly(rkCD *cd)
   }
 }
 
+/* the closest point on the boundary of a polyhedron to a point. Note that zPH3DClosest() returns the
+ * point itself if it is inside of the polyhedron. */
+static void _rkCDPH3DBoundaryClosest(zPH3D *ph, zVec3D *point, zVec3D *cp)
+{
+  zVec3D ncp;
+  double d, dmin = HUGE_VAL;
+  int i;
+
+  zVec3DCopy( point, cp );
+  for( i=0; i<zPH3DFaceNum(ph); i++ )
+    if( ( d = zTri3DClosest( zPH3DFace(ph,i), point, &ncp ) ) < dmin ){
+      zVec3DCopy( &ncp, cp );
+      dmin = d;
+    }
+}
+
 static bool _rkCDVertNorm(zPH3D *ph, zVec3D *vert, zVec3D *norm, zVec3D *pro)
 {
-  zPH3DClosest( ph, vert, pro );
+  _rkCDPH3DBoundaryClosest( ph, vert, pro );
   _zVec3DSub( pro, vert, norm );
   if( zVec3DIsTiny( norm ) ) return false;
   zVec3DNormalizeNCDRC( norm );
@@ -497,9 +547,9 @@ static rkCDVert *_rkCDVertReg(rkCD *cd, rkCDPair *pair, rkCDVertList *vlist, rkC
       zMulMat3DVec3D( rkLinkWldAtt(cell1->data.link), &v->data._norm, &v->data.norm );
       zXform3D( rkLinkWldFrame(cell1->data.link), &v->data._pro, &v->data.pro );
       zXform3D( rkLinkWldFrame(cell1->data.link), &v->data._ref, &v->data.ref );
-      zXform3D( rkLinkWldFrame(cell1->data.link), &v->data._axis[0], &v->data.axis[0] );
-      zXform3D( rkLinkWldFrame(cell1->data.link), &v->data._axis[1], &v->data.axis[1] );
-      zXform3D( rkLinkWldFrame(cell1->data.link), &v->data._axis[2], &v->data.axis[2] );
+      zMulMat3DVec3D( rkLinkWldAtt(cell1->data.link), &v->data._axis[0], &v->data.axis[0] );
+      zMulMat3DVec3D( rkLinkWldAtt(cell1->data.link), &v->data._axis[1], &v->data.axis[1] );
+      zMulMat3DVec3D( rkLinkWldAtt(cell1->data.link), &v->data._axis[2], &v->data.axis[2] );
       v->data.type = cp->data.type;
       flag = true;
     }
@@ -514,9 +564,9 @@ static rkCDVert *_rkCDVertReg(rkCD *cd, rkCDPair *pair, rkCDVertList *vlist, rkC
     zMulMat3DTVec3D( rkLinkWldAtt(cell1->data.link), &v->data.norm, &v->data._norm );
     zXform3DInv( rkLinkWldFrame(cell1->data.link), &v->data.pro, &v->data._pro );
     zXform3DInv( rkLinkWldFrame(cell1->data.link), &v->data.ref, &v->data._ref );
-    zXform3DInv( rkLinkWldFrame(cell1->data.link), &v->data.axis[0], &v->data._axis[0] );
-    zXform3DInv( rkLinkWldFrame(cell1->data.link), &v->data.axis[1], &v->data._axis[1] );
-    zXform3DInv( rkLinkWldFrame(cell1->data.link), &v->data.axis[2], &v->data._axis[2] );
+    zMulMat3DTVec3D( rkLinkWldAtt(cell1->data.link), &v->data.axis[0], &v->data._axis[0] );
+    zMulMat3DTVec3D( rkLinkWldAtt(cell1->data.link), &v->data.axis[1], &v->data._axis[1] );
+    zMulMat3DTVec3D( rkLinkWldAtt(cell1->data.link), &v->data.axis[2], &v->data._axis[2] );
     v->data.type = cd->def_type;
   }
   zListInsertHead( vlist, v );
@@ -553,7 +603,6 @@ static void _rkCDColChkVert(rkCD *cd)
   cd->colnum = 0;
   zListForEach( &cd->plist, cp ){
     if( cp->data.is_col ){
-      /* TO BE MODIFIED */
       rkCDCellUpdatePH( cp->data.cell[0] );
       rkCDCellUpdatePH( cp->data.cell[1] );
       cd->colnum += _rkCDPairColChkVert( cd, cp );
@@ -579,21 +628,20 @@ static void _rkCDColChkOBBVert(rkCD *cd)
   cd->colnum = 0;
   zListForEach( &cd->plist, cp ){
     if( cp->data.is_col ){
-      zPH3DDestroy( &cp->data.cell[0]->data.ph );
-      zPH3DDestroy( &cp->data.cell[1]->data.ph );
-      zBox3DToPH( &cp->data.cell[0]->data.obb, &cp->data.cell[0]->data.ph );
-      zBox3DToPH( &cp->data.cell[1]->data.obb, &cp->data.cell[1]->data.ph );
+      if( !_rkCDCellPHToOBB( cp->data.cell[0] ) || !_rkCDCellPHToOBB( cp->data.cell[1] ) ){
+        zListDestroy( rkCDVert, &cp->data.vlist );
+        cp->data.is_col = false;
+        continue;
+      }
       zListInit( &temp );
       for( i=0; i<zPH3DVertNum(&cp->data.cell[0]->data.ph); i++ )
-        if( zPH3DPointIsInside( &cp->data.cell[1]->data.ph, zPH3DVert(&cp->data.cell[0]->data.ph,i), 0 ) ){
-          _rkCDVertReg( cd, cp, &temp, cp->data.cell[0], i );
+        if( zPH3DPointIsInside( &cp->data.cell[1]->data.ph, zPH3DVert(&cp->data.cell[0]->data.ph,i), 0 ) &&
+            _rkCDVertReg( cd, cp, &temp, cp->data.cell[0], i ) )
           cd->colnum++;
-        }
       for( i=0; i<zPH3DVertNum(&cp->data.cell[1]->data.ph); i++ )
-        if( zPH3DPointIsInside( &cp->data.cell[0]->data.ph, zPH3DVert(&cp->data.cell[1]->data.ph,i), 0 ) ){
-          _rkCDVertReg( cd, cp, &temp, cp->data.cell[1], i );
+        if( zPH3DPointIsInside( &cp->data.cell[0]->data.ph, zPH3DVert(&cp->data.cell[1]->data.ph,i), 0 ) &&
+            _rkCDVertReg( cd, cp, &temp, cp->data.cell[1], i ) )
           cd->colnum++;
-        }
       zListDestroy( rkCDVert, &cp->data.vlist );
       zListMove( &temp, &cp->data.vlist );
       if( zListIsEmpty( &cp->data.vlist ) )
@@ -611,6 +659,39 @@ void rkCDColChkOBBVert(rkCD *cd)
   _rkCDColChkOBBVert( cd );
 }
 
+/* normal vector of a collision volume, which is the area vector of the faces of the volume lying on
+ * the boundary of the second polyhedron ph1, namely, of the surface of ph1 inside of the first one.
+ * Since the volume is closed, it is opposite to the area vector of the faces lying on the first one. */
+static zVec3D *_rkCDColVolNorm(zPH3D *colvol, zPH3D *ph1, zVec3D *center, zVec3D *norm)
+{
+  zTri3D *f, *g;
+  zVec3D c, d;
+  double tol = 0;
+  int i, j;
+
+  for( i=0; i<zPH3DVertNum(colvol); i++ )
+    tol = zMax( tol, zVec3DSqrDist( zPH3DVert(colvol,i), center ) );
+  tol = 1.0e-6 * sqrt( tol ); /* tolerance relative to the size of the volume */
+  zVec3DZero( norm );
+  for( i=0; i<zPH3DFaceNum(colvol); i++ ){
+    f = zPH3DFace(colvol,i);
+    zTri3DBarycenter( f, &c );
+    for( j=0; j<zPH3DFaceNum(ph1); j++ ){
+      g = zPH3DFace(ph1,j);
+      if( zVec3DInnerProd( zTri3DNorm(f), zTri3DNorm(g) ) < 1.0 - 1.0e-6 ) continue;
+      zVec3DSub( &c, zTri3DVert(g,0), &d );
+      if( fabs( zVec3DInnerProd( &d, zTri3DNorm(g) ) ) > tol ) continue;
+      zVec3DCatDRC( norm, zTri3DArea(f), zTri3DNorm(f) );
+      break;
+    }
+  }
+  if( zVec3DIsTiny( norm ) ) /* the second polyhedron is not inside of the first one */
+    zVec3DCopy( ZVEC3DZ, norm );
+  else
+    zVec3DNormalizeNCDRC( norm );
+  return norm;
+}
+
 static void _rkCDColVol(rkCD *cd)
 {
   rkCDPair *cp;
@@ -618,18 +699,19 @@ static void _rkCDColVol(rkCD *cd)
   cd->colnum = 0;
   zListForEach( &cd->plist, cp )
     if( cp->data.is_col ){
-      /* TO BE MODIFIED */
       rkCDCellUpdatePH( cp->data.cell[0] );
       rkCDCellUpdatePH( cp->data.cell[1] );
+      zPH3DDestroy( &cp->data.colvol );
       if( !zIntersectPH3D( &cp->data.cell[0]->data.ph, &cp->data.cell[1]->data.ph, &cp->data.colvol ) )
         cp->data.is_col = false;
       else{
         cd->colnum++;
-        /* axis */
-        zVec3DCopy( &cp->data.norm ,&cp->data.axis[0] );
-        zVec3DOrthoSpace( &cp->data.axis[0], &cp->data.axis[1], &cp->data.axis[2] );
         /* center */
         zPH3DBarycenter( &cp->data.colvol, &cp->data.center );
+        /* axis */
+        _rkCDColVolNorm( &cp->data.colvol, &cp->data.cell[1]->data.ph, &cp->data.center, &cp->data.norm );
+        zVec3DCopy( &cp->data.norm, &cp->data.axis[0] );
+        zVec3DOrthoSpace( &cp->data.axis[0], &cp->data.axis[1], &cp->data.axis[2] );
       }
     }
 }
@@ -704,11 +786,22 @@ static bool _rkCDColVolError(zPH3D *ph)
   return false;
 }
 
+/* initialize a B-Rep solid, so that it can be destroyed even if it is not created. */
+static void _rkCDBREPInit(zBREP *brep)
+{
+  zListInit( &brep->vlist );
+  zListInit( &brep->elist );
+  zListInit( &brep->flist );
+}
+
 static int _rkCDPairColVolBREP(rkCDPair *cp)
 {
   zBREP brep[2];
   int ret = 0;
 
+  _rkCDBREPInit( &brep[0] );
+  _rkCDBREPInit( &brep[1] );
+  zPH3DDestroy( &cp->data.colvol );
   if( !zPH3D2BREP( &cp->data.cell[0]->data.ph, &brep[0] ) ||
       !zPH3D2BREP( &cp->data.cell[1]->data.ph, &brep[1] ) ||
       !zBREPTruncPH3D( &brep[0], &cp->data.cell[1]->data.ph ) ||
@@ -748,7 +841,6 @@ static void _rkCDColVolBREP(rkCD *cd)
   cd->colnum = 0;
   zListForEach( &cd->plist, cp )
     if( cp->data.is_col ){
-      /* TO BE MODIFIED */
       rkCDCellUpdatePH( cp->data.cell[0] );
       rkCDCellUpdatePH( cp->data.cell[1] );
       cd->colnum += _rkCDPairColVolBREP( cp );
@@ -764,9 +856,11 @@ static void _rkCDColVolBREPFast(rkCD *cd)
   cd->colnum = 0;
   zListForEach( &cd->plist, cp )
     if( cp->data.is_col ){
-      /* TO BE MODIFIED */
       rkCDCellUpdatePH( cp->data.cell[0] );
       rkCDCellUpdatePH( cp->data.cell[1] );
+      _rkCDBREPInit( &brep[0] );
+      _rkCDBREPInit( &brep[1] );
+      zPH3DDestroy( &cp->data.colvol );
       if( !zIntersectPH3DBox( &cp->data.cell[0]->data.ph, &cp->data.cell[1]->data.ph, &ib ) ||
           !zPH3D2BREPInBox( &cp->data.cell[0]->data.ph, &ib, &brep[0] ) ||
           !zPH3D2BREPInBox( &cp->data.cell[1]->data.ph, &ib, &brep[1] ) ||
@@ -811,7 +905,6 @@ static void _rkCDColVolBREPVert(rkCD *cd)
   cd->colnum = 0;
   zListForEach( &cd->plist, cp ){
     if( cp->data.is_col ){
-      /* TO BE MODIFIED */
       rkCDCellUpdatePH( cp->data.cell[0] );
       rkCDCellUpdatePH( cp->data.cell[1] );
       if( cp->data.ci && rkContactInfoType(cp->data.ci) == RK_CONTACT_RIGID )
@@ -829,6 +922,100 @@ void rkCDColVolBREPVert(rkCD *cd)
 {
   rkCDColChkOBB( cd );
   _rkCDColVolBREPVert( cd );
+}
+
+/* collision volume of a pair based on the 3D cell complex. The solid starts from the intersection
+ * of the bounding boxes of the cells slightly enlarged, so that only the faces of the cells near the
+ * collision volume are processed, and is intersected with the cells one after the other. */
+static int _rkCDPairColVolCC3D(rkCDPair *cp)
+{
+  rkCDCell *cell0, *cell1;
+  zCC3D cc;
+  zAABox3D ib;
+  double d;
+  int k, ret = 0;
+
+  cell0 = cp->data.cell[0];
+  cell1 = cp->data.cell[1];
+  zPH3DDestroy( &cp->data.colvol );
+  zCC3DInit( &cc );
+  if( !cell0->data._ph_is_closed || !cell1->data._ph_is_closed ||
+      !zIntersectPH3DBox( &cell0->data.ph, &cell1->data.ph, &ib ) ) goto TERMINATE;
+  d = zMax3( ib.max.c.x - ib.min.c.x, ib.max.c.y - ib.min.c.y, ib.max.c.z - ib.min.c.z );
+  for( k=0; k<3; k++ ){
+    ib.min.e[k] -= 1.0e-3 * d;
+    ib.max.e[k] += 1.0e-3 * d;
+  }
+  if( !zCC3DFromAABox3D( &cc, &ib ) ||
+      !( cell0->data._ph_is_convex ? zCC3DIntersectConvex( &cc, &cell0->data.ph ) : zCC3DIntersectNonconvex( &cc, &cell0->data.ph ) ) ||
+      !( cell1->data._ph_is_convex ? zCC3DIntersectConvex( &cc, &cell1->data.ph ) : zCC3DIntersectNonconvex( &cc, &cell1->data.ph ) ) ||
+      !zCC3DToPH3D( &cc, &cp->data.colvol ) ) goto TERMINATE;
+  /* safety */
+  if( zPH3DVertNum(&cp->data.colvol) < 4 || zPH3DFaceNum(&cp->data.colvol) < 4 ){
+    zPH3DDestroy( &cp->data.colvol );
+    goto TERMINATE;
+  }
+  ret++;
+  /* norm: the area normal vector of the surface of cell1 inside of cell0, which is equal to that of
+   * the surface of cell0 inside of cell1 with the opposite sign, since the boundary is closed. */
+  if( !zCC3DAreaNormalVec( &cc, &cp->data.norm ) || zVec3DIsTiny( &cp->data.norm ) )
+    zVec3DCopy( ZVEC3DZ, &cp->data.norm ); /* cell1 is not inside of cell0 */
+  else
+    zVec3DNormalizeNCDRC( &cp->data.norm );
+  /* axis */
+  zVec3DCopy( &cp->data.norm, &cp->data.axis[0] );
+  zVec3DOrthoSpace( &cp->data.axis[0], &cp->data.axis[1], &cp->data.axis[2] );
+  /* center */
+  zCC3DBarycenter( &cc, &cp->data.center );
+ TERMINATE:
+  if( ret == 0 ) cp->data.is_col = false;
+  zCC3DDestroy( &cc );
+  return ret;
+}
+
+static void _rkCDColVolCC3D(rkCD *cd)
+{
+  rkCDPair *cp;
+
+  cd->colnum = 0;
+  zListForEach( &cd->plist, cp )
+    if( cp->data.is_col ){
+      rkCDCellUpdatePH( cp->data.cell[0] );
+      rkCDCellUpdatePH( cp->data.cell[1] );
+      cd->colnum += _rkCDPairColVolCC3D( cp );
+    }
+}
+
+void rkCDColVolCC3D(rkCD *cd)
+{
+  rkCDColChkGJK( cd );
+  _rkCDColVolCC3D( cd );
+}
+
+static void _rkCDColVolCC3DVert(rkCD *cd)
+{
+  rkCDPair *cp;
+
+  cd->colnum = 0;
+  zListForEach( &cd->plist, cp ){
+    if( cp->data.is_col ){
+      rkCDCellUpdatePH( cp->data.cell[0] );
+      rkCDCellUpdatePH( cp->data.cell[1] );
+      if( cp->data.ci && rkContactInfoType(cp->data.ci) == RK_CONTACT_RIGID )
+        cd->colnum += _rkCDPairColVolCC3D( cp );
+      else
+        cd->colnum += _rkCDPairColChkVert( cd, cp );
+    } else {
+      if( !zListIsEmpty( &cp->data.vlist ) )
+        zListDestroy( rkCDVert, &cp->data.vlist );
+    }
+  }
+}
+
+void rkCDColVolCC3DVert(rkCD *cd)
+{
+  rkCDColChkGJK( cd );
+  _rkCDColVolCC3DVert( cd );
 }
 
 /* for fd */
