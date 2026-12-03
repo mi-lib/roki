@@ -6,28 +6,24 @@ name: white
 ambient:  1.0, 1.0, 1.0
 diffuse:  1.0, 1.0, 1.0
 specular: 0.0, 0.0, 0.0
-esr: 1.0
 
 [zeo::optic]
 name: yellow
 ambient:  0.9, 0.9, 0.6
 diffuse:  0.9, 0.9, 0.6
 specular: 0.0, 0.0, 0.0
-esr: 1.0
 
 [zeo::optic]
 name: lightyellow
 ambient:  1.0, 1.0, 0.6
 diffuse:  0.9, 0.9, 0.6
 specular: 0.6, 0.6, 0.0
-esr: 1.0
 
 [zeo::optic]
 name: gray
 ambient:  0.8, 0.8, 0.8
 diffuse:  0.6, 0.6, 0.6
 specular: 0.0, 0.0, 0.0
-esr: 1.0
 
 [zeo::shape]
 name: base

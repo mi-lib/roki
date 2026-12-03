@@ -3,8 +3,7 @@ name: white
 ambient: 0.8 0.8 0.8
 diffuse: 1.0 1.0 1.0
 specular: 0.4 0.4 0.4
-alpha: 0.8
-esr: 1
+opacity: 0.8
 
 [zeo::shape]
 name: cube
