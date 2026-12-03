@@ -698,6 +698,7 @@ zMat rkChainInertiaMatMJ(rkChain *chain, zMat inertia)
     zMulMatTMatNC( jacobi, tmp, inertia_tmp );
     zMatAddNCDRC( inertia, inertia_tmp );
   }
+  zArray2Init( &mp );
   zMatFreeAtOnce( 3, inertia_tmp, jacobi, tmp );
   return inertia;
 }
@@ -725,6 +726,7 @@ static void _rkChainInertiaMatUV(rkChain *chain, const zVec bias, zMat inertia)
       acc[k] = 0;
       rkChainLinkJointSetAcc( chain, j, acc );
     }
+  zArrayInit( &h );
 }
 
 /* inertia matrix of a kinematic chain by the unit vector method. */
@@ -787,6 +789,7 @@ zMat rkChainInertiaMatCRB(rkChain *chain, zMat inertia)
   zMatAssignArray( &hij, 6, 6, _e );
   zMatZero( inertia );
   _rkChainLinkInertiaMatCRB( rkChainRoot(chain), wi, si, &hij, inertia );
+  zArray2Init( &hij );
   return inertia;
 }
 
