@@ -183,6 +183,7 @@ void assert_mp_to_vec(void)
   rkMPToVec( &mp_src, &mpvec );
   rkMPFromVec( &mp_dest, &mpvec );
   zAssert( rkMPToVec + rkMPFromVec, rkMPEqual( &mp_src, &mp_dest ) );
+  zArrayInit( &mpvec );
 }
 
 void create_body_rand(rkBody *body)
@@ -292,6 +293,7 @@ void assert_body_eqm_regressor(void)
     rkBodyDestroy( &body );
   }
   zAssert( rkBodyMPRegressor, result );
+  zArrayInit( &mpvec ); zArray2Init( &regressor ); zArrayInit( &wrenchvec );
 }
 
 int main(int argc, char *argv[])
