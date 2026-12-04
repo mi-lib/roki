@@ -41,6 +41,7 @@
 
 #define RK_WARN_URDF_UNNAMED_SHAPE      "unnamed shape. skipped"
 #define RK_WARN_URDF_UNKNOWN_SHAPETYPE  "%s: unknown type of a shape"
+#define RK_WARN_URDF_INVALID_RGBA       "%s: invalid RGBA of a material"
 
 /* error messages */
 

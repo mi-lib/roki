@@ -6,21 +6,18 @@ name: white
 ambient:  1.0, 1.0, 1.0
 diffuse:  1.0, 1.0, 1.0
 specular: 0.0, 0.0, 0.0
-esr: 1.0
 
 [zeo::optic]
 name: green
 ambient:  0.0, 1.0, 0.0
 diffuse:  0.0, 1.0, 0.0
 specular: 0.0, 0.0, 0.0
-esr: 1.0
 
 [zeo::optic]
 name: red
 ambient:  1.0, 0.0, 0.0
 diffuse:  1.0, 0.0, 0.0
 specular: 0.0, 0.0, 0.0
-esr: 1.0
 
 [zeo::shape]
 name: base

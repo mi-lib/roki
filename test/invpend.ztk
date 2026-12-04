@@ -6,16 +6,12 @@ name: brown
 ambient: 0.4, 0.3, 0.2
 diffuse: 0.4, 0.2, 0.0
 specular: 0.0, 0.0, 0.0
-esr: 0.7
-alpha: 1
 
 [zeo::optic]
 name: silver
 ambient: 0.8, 0.8, 0.8
 diffuse: 0.4, 0.4, 0.4
 specular: 0.0, 0.0, 0.0
-esr: 0.8
-alpha: 1
 
 [zeo::shape]
 type : cylinder

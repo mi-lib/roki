@@ -7,8 +7,41 @@
 #include <zeda/zeda_xml.h>
 #include <roki/rk_chain.h>
 
+/* NOTE: strings returned by xmlGetProp() and xmlNodeListGetString() via
+ * zXMLFindNodeAttr() and zXMLGetAttrVal() are allocated, and have to be
+ * freed by xmlFree(). */
+
+/* replace a string allocated by libxml2 with another. */
+static void _rkURDFStrReplace(char **dest, char *src)
+{
+  if( *dest ) xmlFree( *dest );
+  *dest = src;
+}
+
+/* a real number of an attribute. */
+static double _rkURDFAttrDouble(xmlAttr *attr)
+{
+  char *str;
+  double val;
+
+  val = ( str = zXMLGetAttrVal( attr ) ) ? atof( str ) : 0;
+  xmlFree( str );
+  return val;
+}
+
 /* optical info list */
 ZEDA_DEF_LIST_CLASS( zOpticalInfoList, zOpticalInfoListCell, zOpticalInfo );
+
+static void _rkURDFMaterialListDestroy(zOpticalInfoList *list)
+{
+  zOpticalInfoListCell *mc;
+
+  while( !zListIsEmpty( list ) ){
+    zListDeleteHead( list, &mc );
+    xmlFree( zName(&mc->data) );
+    free( mc );
+  }
+}
 
 /* shape list */
 typedef struct{
@@ -29,6 +62,9 @@ static void _rkURDFShapeListDestroy(rkURDFShapeList *list)
   while( !zListIsEmpty( list ) ){
     zListDeleteHead( list, &sc );
     free( sc->data.name );
+    xmlFree( sc->data.property1 );
+    xmlFree( sc->data.property2 );
+    xmlFree( sc->data.material );
     free( sc );
   }
 }
@@ -53,6 +89,7 @@ static void _rkURDFLinkListDestroy(rkURDFLinkList *list)
   while( !zListIsEmpty(list) ){
     zListDeleteHead( list, &lc );
     zListDestroy( rkURDFShapePListCell, &lc->data.shape_p_list );
+    xmlFree( lc->data.name );
     free( lc );
   }
 }
@@ -72,6 +109,22 @@ typedef struct _rkURDFJoint{
   struct _rkURDFJoint *sibling;
 } rkURDFJoint;
 ZEDA_DEF_LIST_CLASS( rkURDFJointList, rkURDFJointListCell, rkURDFJoint );
+
+static void _rkURDFJointListDestroy(rkURDFJointList *list)
+{
+  rkURDFJointListCell *jc;
+
+  while( !zListIsEmpty(list) ){
+    zListDeleteHead( list, &jc );
+    xmlFree( jc->data.name );
+    xmlFree( jc->data.type );
+    xmlFree( jc->data.damping );
+    xmlFree( jc->data.friction );
+    xmlFree( jc->data.lower );
+    xmlFree( jc->data.upper );
+    free( jc );
+  }
+}
 
 /* robot info */
 typedef struct{
@@ -93,24 +146,25 @@ static void _rkURDFRobotInfoInit(rkURDFRobotInfo *robot_info)
 
 static void _rkURDFRobotInfoDestroy(rkURDFRobotInfo *robot_info)
 {
-  robot_info->name = NULL;
-  zListDestroy( zOpticalInfoListCell, &robot_info->material_list );
+  _rkURDFStrReplace( &robot_info->name, NULL );
+  _rkURDFMaterialListDestroy( &robot_info->material_list );
   _rkURDFShapeListDestroy( &robot_info->shape_list );
   _rkURDFLinkListDestroy( &robot_info->link_list );
-  zListDestroy( rkURDFJointListCell, &robot_info->joint_list );
+  _rkURDFJointListDestroy( &robot_info->joint_list );
 }
 
 /* evaluate frame information */
 
 static void _rkURDFReadVec(char *str, zVec3D *v)
 {
-  sscanf( str, "%lf %lf %lf", &v->c.x, &v->c.y, &v->c.z );
+  if( str ) sscanf( str, "%lf %lf %lf", &v->c.x, &v->c.y, &v->c.z );
 }
 
 static void _rkURDFReadAtt(char *str, zMat3D *m)
 {
   double roll, pitch, yaw;
 
+  if( !str ) return;
   sscanf( str, "%lf %lf %lf", &roll, &pitch, &yaw );
   zMat3DFromZYX( m, yaw, pitch, roll );
 }
@@ -118,24 +172,40 @@ static void _rkURDFReadAtt(char *str, zMat3D *m)
 static bool _rkURDFEvalOrigin(xmlNode *node, zFrame3D *f)
 {
   xmlAttr *attr;
+  char *str;
 
   zXMLForEachAttr( node, attr ){
-    zXMLCheckAttrAndExec( attr, "xyz", _rkURDFReadVec( zXMLGetAttrVal( attr ), zFrame3DPos(f) ) ) else
-    zXMLCheckAttrAndExec( attr, "rpy", _rkURDFReadAtt( zXMLGetAttrVal( attr ), zFrame3DAtt(f) ) );
+    str = zXMLGetAttrVal( attr );
+    zXMLCheckAttrAndExec( attr, "xyz", _rkURDFReadVec( str, zFrame3DPos(f) ) ) else
+    zXMLCheckAttrAndExec( attr, "rpy", _rkURDFReadAtt( str, zFrame3DAtt(f) ) );
+    xmlFree( str );
   }
   return true;
 }
 
 /* evaluate material information */
 
-static void _rkURDFReadRGBA(char *str, zOpticalInfoListCell *mc)
+static bool _rkURDFReadRGBA(char *str, zOpticalInfoListCell *mc)
 {
-  sscanf( str, "%f %f %f %lf", &mc->data.diffuse.r, &mc->data.diffuse.g, &mc->data.diffuse.b, &mc->data.alpha );
+  float r, g, b;
+  double a;
+
+  if( !str || sscanf( str, "%f %f %f %lf", &r, &g, &b, &a ) != 4 ){
+    ZRUNWARN( RK_WARN_URDF_INVALID_RGBA, str ? str : "(null)" );
+    return false;
+  }
+  zOpticalInfoSetDiffuse( &mc->data, r, g, b );
+  zOpticalInfoSetOpacity( &mc->data, a );
+  return true;
 }
 
 static bool _rkURDFEvalColor(xmlNode *node, zOpticalInfoListCell *mc)
 {
-  _rkURDFReadRGBA( zXMLFindNodeAttr( node, "rgba" ), mc );
+  char *str;
+
+  /* an invalid RGBA is warned and the default color is kept */
+  _rkURDFReadRGBA( ( str = zXMLFindNodeAttr( node, "rgba" ) ), mc );
+  xmlFree( str );
   return true;
 }
 
@@ -151,7 +221,7 @@ static bool _rkURDFEvalMaterial(xmlNode *node, rkURDFRobotInfo *robot_info)
   zOpticalInfoInit( &mc->data );
   zRGBSet( &mc->data.ambient, 0.5, 0.5, 0.5 );
   zListInsertHead( &robot_info->material_list, mc );
-  zNameSetPtr( &mc->data, zXMLFindNodeAttr( node, "name" ) );
+  zNameSetPtr( &mc->data, zXMLFindNodeAttr( node, "name" ) ); /* freed in _rkURDFMaterialListDestroy */
   zXMLForEachNode( node->children, np ){
     zXMLCheckElementAndExec( np, "color", _rkURDFEvalColor( np, mc ) );
     /* NOTE: texture unsupported yet. */
@@ -163,7 +233,12 @@ static bool _rkURDFEvalMaterial(xmlNode *node, rkURDFRobotInfo *robot_info)
 
 static bool _rkURDFEvalLinkMass(xmlNode *node, rkURDFLinkListCell *lc)
 {
-  lc->data.mp.mass = atof( zXMLFindNodeAttr( node, "value" ) );
+  char *str;
+
+  if( ( str = zXMLFindNodeAttr( node, "value" ) ) ){
+    lc->data.mp.mass = atof( str );
+    xmlFree( str );
+  }
   return true;
 }
 
@@ -174,12 +249,12 @@ static bool _rkURDFEvalLinkInertia(xmlNode *node, rkURDFLinkListCell *lc)
 
   ixx = ixy = ixz = iyy = iyz = izz = 0;
   zXMLForEachAttr( node, attr ){
-    zXMLCheckAttrAndExec( attr, "ixx", ixx = zXMLGetAttrDouble( attr ) ) else
-    zXMLCheckAttrAndExec( attr, "ixy", ixy = zXMLGetAttrDouble( attr ) ) else
-    zXMLCheckAttrAndExec( attr, "ixz", ixz = zXMLGetAttrDouble( attr ) ) else
-    zXMLCheckAttrAndExec( attr, "iyy", iyy = zXMLGetAttrDouble( attr ) ) else
-    zXMLCheckAttrAndExec( attr, "iyz", iyz = zXMLGetAttrDouble( attr ) ) else
-    zXMLCheckAttrAndExec( attr, "izz", izz = zXMLGetAttrDouble( attr ) );
+    zXMLCheckAttrAndExec( attr, "ixx", ixx = _rkURDFAttrDouble( attr ) ) else
+    zXMLCheckAttrAndExec( attr, "ixy", ixy = _rkURDFAttrDouble( attr ) ) else
+    zXMLCheckAttrAndExec( attr, "ixz", ixz = _rkURDFAttrDouble( attr ) ) else
+    zXMLCheckAttrAndExec( attr, "iyy", iyy = _rkURDFAttrDouble( attr ) ) else
+    zXMLCheckAttrAndExec( attr, "iyz", iyz = _rkURDFAttrDouble( attr ) ) else
+    zXMLCheckAttrAndExec( attr, "izz", izz = _rkURDFAttrDouble( attr ) );
   }
   zMat3DCreate( &lc->data.mp.inertia, ixx, ixy, ixz, ixy, iyy, iyz, ixz, iyz, izz );
   return true;
@@ -206,14 +281,14 @@ static bool _rkURDFEvalLinkMP(xmlNode *node, rkURDFLinkListCell *lc)
 static bool _rkURDFEvalShapeBox(xmlNode *node, rkURDFShapeListCell *sc)
 {
   sc->data.type = (char *)node->name;
-  sc->data.property1 = zXMLFindNodeAttr( node, "size" );
+  _rkURDFStrReplace( &sc->data.property1, zXMLFindNodeAttr( node, "size" ) );
   return true;
 }
 
 static bool _rkURDFEvalShapeSphere(xmlNode *node, rkURDFShapeListCell *sc)
 {
   sc->data.type = (char *)node->name;
-  sc->data.property1 = zXMLFindNodeAttr( node, "radius" );
+  _rkURDFStrReplace( &sc->data.property1, zXMLFindNodeAttr( node, "radius" ) );
   return true;
 }
 
@@ -223,8 +298,8 @@ static bool _rkURDFEvalShapeCylinderCapsule(xmlNode *node, rkURDFShapeListCell *
 
   sc->data.type = (char *)node->name;
   zXMLForEachAttr( node, attr ){
-    zXMLCheckAttrAndExec( attr, "radius", sc->data.property1 = zXMLGetAttrVal( attr ) ) else
-    zXMLCheckAttrAndExec( attr, "length", sc->data.property2 = zXMLGetAttrVal( attr ) );
+    zXMLCheckAttrAndExec( attr, "radius", _rkURDFStrReplace( &sc->data.property1, zXMLGetAttrVal( attr ) ) ) else
+    zXMLCheckAttrAndExec( attr, "length", _rkURDFStrReplace( &sc->data.property2, zXMLGetAttrVal( attr ) ) );
   }
   return true;
 }
@@ -235,8 +310,8 @@ static bool _rkURDFEvalShapeMesh(xmlNode *node, rkURDFShapeListCell *sc)
 
   sc->data.type = (char *)node->name;
   zXMLForEachAttr( node, attr ){
-    zXMLCheckAttrAndExec( attr, "filename", sc->data.property1 = zXMLGetAttrVal( attr ) ) else
-    zXMLCheckAttrAndExec( attr, "scale",    sc->data.property2 = zXMLGetAttrVal( attr ) );
+    zXMLCheckAttrAndExec( attr, "filename", _rkURDFStrReplace( &sc->data.property1, zXMLGetAttrVal( attr ) ) ) else
+    zXMLCheckAttrAndExec( attr, "scale",    _rkURDFStrReplace( &sc->data.property2, zXMLGetAttrVal( attr ) ) );
   }
   return true;
 }
@@ -257,15 +332,18 @@ static bool _rkURDFEvalShapeGeometry(xmlNode *node, rkURDFShapeListCell *sc)
 
 static bool _rkURDFEvalShapeMaterial(xmlNode *node, rkURDFRobotInfo *robot_info, rkURDFShapeListCell *sc)
 {
-  sc->data.material = zXMLFindNodeAttr( node, "name" );
+  _rkURDFStrReplace( &sc->data.material, zXMLFindNodeAttr( node, "name" ) );
   if( node->children ){
-    if( !sc->data.material ){
-      zXMLAddNodeAttr( node, "name", sc->data.name );
-      sc->data.material = sc->data.name;
-    } else
-    if( sc->data.material[0] == '\0' ){
-      zXMLReplaceNodeAttr( node, "name", sc->data.name );
-      sc->data.material = sc->data.name;
+    if( !sc->data.material || sc->data.material[0] == '\0' ){ /* anonymous material named after the shape */
+      if( !sc->data.material )
+        zXMLAddNodeAttr( node, "name", sc->data.name );
+      else
+        zXMLReplaceNodeAttr( node, "name", sc->data.name );
+      _rkURDFStrReplace( &sc->data.material, (char *)xmlStrdup( (xmlChar *)sc->data.name ) );
+      if( !sc->data.material ){
+        ZALLOCERROR();
+        return false;
+      }
     }
     return _rkURDFEvalMaterial( node, robot_info );
   }
@@ -279,7 +357,7 @@ static bool _rkURDFEvalLinkVisual(xmlNode *node, rkURDFRobotInfo *robot_info, rk
   xmlNode *np;
   rkURDFShapeListCell *sc;
   rkURDFShapePListCell *spc;
-  char buf[BUFSIZ];
+  char *str, buf[BUFSIZ];
 
   if( !( sc = zAlloc( rkURDFShapeListCell, 1 ) ) ){
     ZALLOCERROR();
@@ -291,13 +369,16 @@ static bool _rkURDFEvalLinkVisual(xmlNode *node, rkURDFRobotInfo *robot_info, rk
   sc->data.property1 = sc->data.property2 = NULL;
   sc->data.material = NULL;
   zListInsertHead( &robot_info->shape_list, sc );
-  sc->data.name = zStrClone( zXMLFindNodeAttr( node, "name" ) );
-  if( !sc->data.name ){
+  if( ( str = zXMLFindNodeAttr( node, "name" ) ) ){
+    sc->data.name = zStrClone( str );
+    xmlFree( str );
+  } else{
     sprintf( buf, "%s_%d", lc->data.name, zListSize(&lc->data.shape_p_list) );
-    if( !( sc->data.name = zStrClone( buf ) ) ){
-      ZALLOCERROR();
-      return false;
-    }
+    sc->data.name = zStrClone( buf );
+  }
+  if( !sc->data.name ){
+    ZALLOCERROR();
+    return false;
   }
   if( !( spc = zAlloc( rkURDFShapePListCell, 1 ) ) ){
     ZALLOCERROR();
@@ -327,7 +408,7 @@ static bool _rkURDFEvalLink(xmlNode *node, rkURDFRobotInfo *robot_info)
   lc->data.joint = NULL;
   lc->data.child = NULL;
   zListInsertHead( &robot_info->link_list, lc );
-  lc->data.name = zXMLFindNodeAttr( node, "name" );
+  _rkURDFStrReplace( &lc->data.name, zXMLFindNodeAttr( node, "name" ) );
   zXMLForEachNode( node->children, np ){
     zXMLCheckElementAndExec( np, "inertial",  _rkURDFEvalLinkMP( np, lc ) ) else
     zXMLCheckElementAndExec( np, "visual",    _rkURDFEvalLinkVisual( np, robot_info, lc ) );
@@ -353,6 +434,8 @@ static rkURDFJoint *_rkURDFLinkAddChild(rkURDFLink *link, rkURDFJoint *child)
 static void _rkURDFBindJointParent(rkURDFRobotInfo *robot_info, char *str, rkURDFJointListCell *jc)
 {
   rkURDFLinkListCell *cp;
+
+  if( !str ) return;
   zListFindName( &robot_info->link_list, str, &cp );
   if( cp && ( jc->data.parent = &cp->data ) )
     _rkURDFLinkAddChild( jc->data.parent, &jc->data );
@@ -361,6 +444,8 @@ static void _rkURDFBindJointParent(rkURDFRobotInfo *robot_info, char *str, rkURD
 static void _rkURDFBindJointChild(rkURDFRobotInfo *robot_info, char *str, rkURDFJointListCell *jc)
 {
   rkURDFLinkListCell *cp;
+
+  if( !str ) return;
   zListFindName( &robot_info->link_list, str, &cp );
   if( cp && ( jc->data.child = &cp->data ) )
     jc->data.child->joint = &jc->data;
@@ -368,19 +453,28 @@ static void _rkURDFBindJointChild(rkURDFRobotInfo *robot_info, char *str, rkURDF
 
 static bool _rkURDFEvalJointParent(xmlNode *node, rkURDFRobotInfo *robot_info, rkURDFJointListCell *jc)
 {
-  _rkURDFBindJointParent( robot_info, zXMLFindNodeAttr( node, "link" ), jc );
+  char *str;
+
+  _rkURDFBindJointParent( robot_info, ( str = zXMLFindNodeAttr( node, "link" ) ), jc );
+  xmlFree( str );
   return true;
 }
 
 static bool _rkURDFEvalJointChild(xmlNode *node, rkURDFRobotInfo *robot_info, rkURDFJointListCell *jc)
 {
-  _rkURDFBindJointChild( robot_info, zXMLFindNodeAttr( node, "link" ), jc );
+  char *str;
+
+  _rkURDFBindJointChild( robot_info, ( str = zXMLFindNodeAttr( node, "link" ) ), jc );
+  xmlFree( str );
   return true;
 }
 
 static bool _rkURDFEvalJointAxis(xmlNode *node, rkURDFJointListCell *jc)
 {
-  _rkURDFReadVec( zXMLFindNodeAttr( node, "xyz" ), &jc->data.axis );
+  char *str;
+
+  _rkURDFReadVec( ( str = zXMLFindNodeAttr( node, "xyz" ) ), &jc->data.axis );
+  xmlFree( str );
   return true;
 }
 
@@ -389,8 +483,8 @@ static bool _rkURDFEvalJointDynamic(xmlNode *node, rkURDFJointListCell *jc)
   xmlAttr *attr;
 
   zXMLForEachAttr( node, attr ){
-    zXMLCheckAttrAndExec( attr, "damping",  jc->data.damping = zXMLGetAttrVal( attr ) ) else
-    zXMLCheckAttrAndExec( attr, "friction", jc->data.friction = zXMLGetAttrVal( attr ) );
+    zXMLCheckAttrAndExec( attr, "damping",  _rkURDFStrReplace( &jc->data.damping, zXMLGetAttrVal( attr ) ) ) else
+    zXMLCheckAttrAndExec( attr, "friction", _rkURDFStrReplace( &jc->data.friction, zXMLGetAttrVal( attr ) ) );
   }
   return true;
 }
@@ -400,8 +494,8 @@ static bool _rkURDFEvalJointLimit(xmlNode *node, rkURDFJointListCell *jc)
   xmlAttr *attr;
 
   zXMLForEachAttr( node, attr ){
-    zXMLCheckAttrAndExec( attr, "lower", jc->data.lower = zXMLGetAttrVal( attr ) ) else
-    zXMLCheckAttrAndExec( attr, "upper", jc->data.upper = zXMLGetAttrVal( attr ) );
+    zXMLCheckAttrAndExec( attr, "lower", _rkURDFStrReplace( &jc->data.lower, zXMLGetAttrVal( attr ) ) ) else
+    zXMLCheckAttrAndExec( attr, "upper", _rkURDFStrReplace( &jc->data.upper, zXMLGetAttrVal( attr ) ) );
     /* effort and velocity are ignored. */
   }
   return true;
@@ -430,8 +524,8 @@ static bool _rkURDFEvalJoint(xmlNode *node, rkURDFRobotInfo *robot_info)
   jc->data.sibling = NULL;
   zListInsertHead( &robot_info->joint_list, jc );
   zXMLForEachAttr( node, attr ){
-    zXMLCheckAttrAndExec( attr, "name", jc->data.name = zXMLGetAttrVal( attr ) ) else
-    zXMLCheckAttrAndExec( attr, "type", jc->data.type = zXMLGetAttrVal( attr ) );
+    zXMLCheckAttrAndExec( attr, "name", _rkURDFStrReplace( &jc->data.name, zXMLGetAttrVal( attr ) ) ) else
+    zXMLCheckAttrAndExec( attr, "type", _rkURDFStrReplace( &jc->data.type, zXMLGetAttrVal( attr ) ) );
   }
   zXMLForEachNode( node->children, np ){
     zXMLCheckElementAndExec( np, "origin",  _rkURDFEvalOrigin( np, &jc->data.fl ) ) else
@@ -468,7 +562,7 @@ static bool _rkURDFEval(xmlNode *node, rkURDFRobotInfo *robot_info)
 
   if( !( np = zXMLFindNodeElement( node, "robot" ) ) )
     return false;
-  robot_info->name = zXMLFindNodeAttr( np, "name" );
+  _rkURDFStrReplace( &robot_info->name, zXMLFindNodeAttr( np, "name" ) );
   return _rkURDFEvalRobot( np->children, robot_info );
 }
 
@@ -822,8 +916,7 @@ rkChain *rkChainReadURDF(rkChain *chain, const char *filename)
 {
   ZTK ztk;
 
-  if( _rkURDFReadZTK( &ztk, filename ) )
-    chain = rkChainFromZTK( chain, &ztk );
+  chain = _rkURDFReadZTK( &ztk, filename ) ? rkChainFromZTK( chain, &ztk ) : NULL;
   ZTKDestroy( &ztk );
   return chain;
 }

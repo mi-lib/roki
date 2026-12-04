@@ -40,11 +40,11 @@ zMultiShape3D *chain2mshape(rkChain *chain, rkCD *cd, zMultiShape3D *ms)
   if( zMultiShape3DOpticNum(ms) != zMultiShape3DOpticNum(org)+1 ) return NULL;
   for( i=0; i<zMultiShape3DOpticNum(org); i++ ){
     if( !zOpticalInfoClone( zMultiShape3DOptic(org,i), zMultiShape3DOptic(ms,i) ) ) return NULL;
-    zMultiShape3DOptic(ms,i)->alpha = 0.5; /* semi-transparent */
+    zOpticalInfoSetOpacity( zMultiShape3DOptic(ms,i), 0.5 ); /* semi-transparent */
   }
   red = zMultiShape3DOptic(ms,i);
   zOpticalInfoCreateSimple( red, 1.0, 0.0, 0.0, (char *)"collision" );
-  red->alpha = 0.5; /* semi-transparent */
+  zOpticalInfoSetOpacity( red, 0.5 ); /* semi-transparent */
   /* shapes */
   for( n=0, i=0; i<rkChainLinkNum(chain); i++ )
     n += zListSize( rkLinkShapeList(rkChainLink(chain,i)) );

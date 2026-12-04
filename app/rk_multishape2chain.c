@@ -3,22 +3,27 @@
 void mshape2chainUsage(char *cmd)
 {
   eprintf( "Usage: %s <.ztk file>\n", cmd );
+  eprintf( "The chain is output to <basename>_chain.ztk.\n" );
   exit( EXIT_SUCCESS );
 }
 
 bool mshape2chainConvert(zMultiShape3D *ms, char basename[])
 {
   FILE *fp;
+  char name[BUFSIZ], filename[BUFSIZ];
   int i;
 
-  if( !( fp = zOpenZTKFile( basename, "w" ) ) ){
-    ZOPENERROR( basename );
+  zStrCopy( name, basename, BUFSIZ );
+  zStrCat( name, "_chain", BUFSIZ );
+  zAddSuffix( name, ZEDA_ZTK_SUFFIX, filename, BUFSIZ );
+  if( !( fp = fopen( filename, "w" ) ) ){
+    ZOPENERROR( filename );
     return false;
   }
-  fprintf( fp, "[chain]\n" );
+  fprintf( fp, "[%s]\n", ZTK_TAG_ROKI_CHAIN );
   fprintf( fp, "name: %s\n\n", basename );
   zMultiShape3DFPrintZTK( fp, ms );
-  fprintf( fp, "[link]\n" );
+  fprintf( fp, "[%s]\n", ZTK_TAG_ROKI_LINK );
   fprintf( fp, "name: base\n" );
   for( i=0; i<zMultiShape3DShapeNum(ms); i++ )
     fprintf( fp, "shape: %s\n", zName(zMultiShape3DShape(ms,i)) );

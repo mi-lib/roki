@@ -6,32 +6,24 @@ name: black
 ambient: 0.1, 0.1, 0.1
 diffuse: 0.0, 0.0, 0.0
 specular: 0.1, 0.1, 0.1
-esr: 0.6
-alpha: 1.0
 
 [zeo::optic]
 name: white
 ambient: 1.0, 1.0, 1.0
 diffuse: 1.0, 1.0, 1.0
 specular: 0.6, 0.6, 0.6
-esr: 1.0
-alpha: 1.0
 
 [zeo::optic]
 name: brown
 ambient: 0.7, 0.5, 0.5
 diffuse: 0.7, 0.5, 0.5
 specular: 0.1, 0.1, 0.1
-esr: 1.0
-alpha: 1.0
 
 [zeo::optic]
 name: cream
 ambient: 1.0, 1.0, 0.9
 diffuse: 1.0, 1.0, 0.9
 specular: 0.4, 0.4, 0.3
-esr: 1.0
-alpha: 1.0
 
 [zeo::shape]
 name: body

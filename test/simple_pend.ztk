@@ -6,8 +6,6 @@ name: white
 ambient: 0.8, 0.8, 0.8
 diffuse: 0.4, 0.4, 0.4
 specular: 0.0, 0.0, 0.0
-esr: 0.8
-alpha: 1
 
 [zeo::shape]
 type : box

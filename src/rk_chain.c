@@ -1061,14 +1061,6 @@ static bool _rkChainInitFPrintZTK(FILE *fp, int i, const void *obj)
   return true;
 }
 
-static const ZTKPrp __ztk_prp_tag_roki_chain_optic[] = {
-  { ZTK_TAG_ZEO_OPTIC, -1, NULL, NULL },
-};
-
-static const ZTKPrp __ztk_prp_tag_roki_chain_shape[] = {
-  { ZTK_TAG_ZEO_SHAPE, -1, NULL, NULL },
-};
-
 static const ZTKPrp __ztk_prp_tag_roki_chain_motor[] = {
   { ZTK_TAG_ROKI_MOTOR, -1, _rkChainMotorSpecFromZTK, NULL },
 };
@@ -1105,8 +1097,6 @@ rkChain *rkChainFromZTK(rkChain *chain, ZTK *ztk)
   /* links */
   if( ( num_link = ZTKCountTag( ztk, ZTK_TAG_ROKI_LINK ) ) > 0 ){
     if( !rkLinkArrayAlloc( rkChainLinkArray(chain), num_link ) ) return NULL;
-    _ZTKEvalTag( chain, NULL, ztk, __ztk_prp_tag_roki_chain_optic ); /* to skip [optic] fields */
-    _ZTKEvalTag( chain, NULL, ztk, __ztk_prp_tag_roki_chain_shape ); /* to skip [shape] fields */
     _ZTKEvalTag( chain, NULL, ztk, __ztk_prp_tag_roki_chain_motor );
     _ZTKEvalTag( chain, NULL, ztk, __ztk_prp_tag_roki_chain_link );
     _ZTKEvalTag( chain, NULL, ztk, __ztk_prp_tag_roki_chain_connection );

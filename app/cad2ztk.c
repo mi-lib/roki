@@ -385,7 +385,7 @@ void cad2ztk_output_ztk_shape(FILE *fp, shape_array_t *sa)
 
   for( i=0; i<zArraySize(sa); i++ ){
     shape = zArrayElem(sa,i);
-    fprintf( fp, "[shape]\n" );
+    fprintf( fp, "[%s]\n", ZTK_TAG_ZEO_SHAPE );
     fprintf( fp, "name: \"%s\"\n", shape->name );
     fprintf( fp, "optic: white\n" );
     fprintf( fp, "import: \"%s/%s.STL\" 1.0\n\n", option[CAD2ZTK_STL_DIR].arg, shape->name );
@@ -413,7 +413,7 @@ void cad2ztk_output_ztk_link(FILE *fp, link_array_t *la, shape_array_t *sa)
 
   for( i=0; i<zArraySize(la); i++ ){
     link = zArrayElem(la,i);
-    fprintf( fp, "[link]\n" );
+    fprintf( fp, "[%s]\n", ZTK_TAG_ROKI_LINK );
     fprintf( fp, "name: %s\n", link->name );
     fprintf( fp, "jointtype: %s\n", link->jointtype );
     fprintf( fp, "frame: " );
@@ -443,14 +443,13 @@ bool cad2ztk_output_ztk(char *name, link_array_t *la, shape_array_t *sa)
     ZOPENERROR( filename );
     return false;
   }
-  fprintf( fp, "[chain]\n" );
+  fprintf( fp, "[%s]\n", ZTK_TAG_ROKI_CHAIN );
   fprintf( fp, "name: %s\n\n", name );
-  fprintf( fp, "[optic]\n" );
+  fprintf( fp, "[%s]\n", ZTK_TAG_ZEO_OPTIC );
   fprintf( fp, "name: white\n" );
   fprintf( fp, "ambient:  1.0, 1.0, 1.0\n" );
   fprintf( fp, "diffuse:  1.0, 1.0, 1.0\n" );
-  fprintf( fp, "specular: 0.0, 0.0, 0.0\n" );
-  fprintf( fp, "esr: 1.0\n\n" );
+  fprintf( fp, "specular: 0.0, 0.0, 0.0\n\n" );
   cad2ztk_output_ztk_shape( fp, sa );
   cad2ztk_output_ztk_link( fp, la, sa );
   fclose( fp );

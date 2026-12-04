@@ -5,11 +5,11 @@ void output(rkChain *chain, zSphere3D *bb)
   zFrame3D f;
 
   rkChainFPrintZTK( stdout, chain );
-  printf( "\n[optic]\n" );
+  printf( "\n[%s]\n", ZTK_TAG_ZEO_OPTIC );
   printf( "name: transparent\n" );
   printf( "diffuse: 1.0 1.0 1.0\n" );
-  printf( "alpha: 0.2\n\n" );
-  printf( "[shape]\n" );
+  printf( "opacity: 0.2\n\n" );
+  printf( "[%s]\n", ZTK_TAG_ZEO_SHAPE );
   printf( "name: bounding_ball\n" );
   printf( "type: sphere\n" );
   printf( "optic: transparent\n" );
@@ -19,7 +19,7 @@ void output(rkChain *chain, zSphere3D *bb)
   printf( "center: " );
   zVec3DPrint( zSphere3DCenter(bb) );
   printf( "radius: %.10g\n\n", zSphere3DRadius(bb) );
-  printf( "[link]\n" );
+  printf( "[%s]\n", ZTK_TAG_ROKI_LINK );
   printf( "name: bounding_ball\n" );
   printf( "jointtype: fixed\n" );
   printf( "shape: bounding_ball\n" );
