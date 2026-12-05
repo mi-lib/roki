@@ -1,5 +1,6 @@
 PREFIX=${HOME}/usr
 STD=c89
+CXXSTD=c++17
 
 # URDF
 # (libxml2 required)

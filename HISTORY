@@ -1,3 +1,4 @@
+2026.12.05. Reflected new specification of zeda-makefile-gen.
 2026.12.05. Replaced _rkCDPH3DBoundaryClosest with zPH3DBoundaryClosest in _rkCDVertNorm, and removed _rkCDPH3DBoundaryClosest. [rk_cd]
 2026.12.05. Modified rk_chain_convexify to copy the source file name by zStrCopy instead of strcpy to avoid a buffer overflow. [app]
 2026.12.05. Debugged rk_chain_convexify not to cut the suffix of the default output file name twice. [app]
