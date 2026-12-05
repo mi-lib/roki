@@ -7,26 +7,14 @@
 #include <zeda/zeda_xml.h>
 #include <roki/rk_chain.h>
 
-/* NOTE: strings returned by xmlGetProp() and xmlNodeListGetString() via
- * zXMLFindNodeAttr() and zXMLGetAttrVal() are allocated, and have to be
- * freed by xmlFree(). */
+/* NOTE: strings returned by zXMLFindNodeAttr() and zXMLGetAttrVal() are
+ * allocated, and have to be freed by zXMLFree(). */
 
 /* replace a string allocated by libxml2 with another. */
 static void _rkURDFStrReplace(char **dest, char *src)
 {
-  if( *dest ) xmlFree( *dest );
+  if( *dest ) zXMLFree( *dest );
   *dest = src;
-}
-
-/* a real number of an attribute. */
-static double _rkURDFAttrDouble(xmlAttr *attr)
-{
-  char *str;
-  double val;
-
-  val = ( str = zXMLGetAttrVal( attr ) ) ? atof( str ) : 0;
-  xmlFree( str );
-  return val;
 }
 
 /* optical info list */
@@ -38,7 +26,7 @@ static void _rkURDFMaterialListDestroy(zOpticalInfoList *list)
 
   while( !zListIsEmpty( list ) ){
     zListDeleteHead( list, &mc );
-    xmlFree( zName(&mc->data) );
+    zXMLFree( zName(&mc->data) );
     free( mc );
   }
 }
@@ -62,9 +50,9 @@ static void _rkURDFShapeListDestroy(rkURDFShapeList *list)
   while( !zListIsEmpty( list ) ){
     zListDeleteHead( list, &sc );
     free( sc->data.name );
-    xmlFree( sc->data.property1 );
-    xmlFree( sc->data.property2 );
-    xmlFree( sc->data.material );
+    zXMLFree( sc->data.property1 );
+    zXMLFree( sc->data.property2 );
+    zXMLFree( sc->data.material );
     free( sc );
   }
 }
@@ -89,7 +77,7 @@ static void _rkURDFLinkListDestroy(rkURDFLinkList *list)
   while( !zListIsEmpty(list) ){
     zListDeleteHead( list, &lc );
     zListDestroy( rkURDFShapePListCell, &lc->data.shape_p_list );
-    xmlFree( lc->data.name );
+    zXMLFree( lc->data.name );
     free( lc );
   }
 }
@@ -116,12 +104,12 @@ static void _rkURDFJointListDestroy(rkURDFJointList *list)
 
   while( !zListIsEmpty(list) ){
     zListDeleteHead( list, &jc );
-    xmlFree( jc->data.name );
-    xmlFree( jc->data.type );
-    xmlFree( jc->data.damping );
-    xmlFree( jc->data.friction );
-    xmlFree( jc->data.lower );
-    xmlFree( jc->data.upper );
+    zXMLFree( jc->data.name );
+    zXMLFree( jc->data.type );
+    zXMLFree( jc->data.damping );
+    zXMLFree( jc->data.friction );
+    zXMLFree( jc->data.lower );
+    zXMLFree( jc->data.upper );
     free( jc );
   }
 }
@@ -178,7 +166,7 @@ static bool _rkURDFEvalOrigin(xmlNode *node, zFrame3D *f)
     str = zXMLGetAttrVal( attr );
     zXMLCheckAttrAndExec( attr, "xyz", _rkURDFReadVec( str, zFrame3DPos(f) ) ) else
     zXMLCheckAttrAndExec( attr, "rpy", _rkURDFReadAtt( str, zFrame3DAtt(f) ) );
-    xmlFree( str );
+    zXMLFree( str );
   }
   return true;
 }
@@ -205,7 +193,7 @@ static bool _rkURDFEvalColor(xmlNode *node, zOpticalInfoListCell *mc)
 
   /* an invalid RGBA is warned and the default color is kept */
   _rkURDFReadRGBA( ( str = zXMLFindNodeAttr( node, "rgba" ) ), mc );
-  xmlFree( str );
+  zXMLFree( str );
   return true;
 }
 
@@ -233,12 +221,7 @@ static bool _rkURDFEvalMaterial(xmlNode *node, rkURDFRobotInfo *robot_info)
 
 static bool _rkURDFEvalLinkMass(xmlNode *node, rkURDFLinkListCell *lc)
 {
-  char *str;
-
-  if( ( str = zXMLFindNodeAttr( node, "value" ) ) ){
-    lc->data.mp.mass = atof( str );
-    xmlFree( str );
-  }
+  lc->data.mp.mass = zXMLFindNodeAttrDouble( node, "value" );
   return true;
 }
 
@@ -249,12 +232,12 @@ static bool _rkURDFEvalLinkInertia(xmlNode *node, rkURDFLinkListCell *lc)
 
   ixx = ixy = ixz = iyy = iyz = izz = 0;
   zXMLForEachAttr( node, attr ){
-    zXMLCheckAttrAndExec( attr, "ixx", ixx = _rkURDFAttrDouble( attr ) ) else
-    zXMLCheckAttrAndExec( attr, "ixy", ixy = _rkURDFAttrDouble( attr ) ) else
-    zXMLCheckAttrAndExec( attr, "ixz", ixz = _rkURDFAttrDouble( attr ) ) else
-    zXMLCheckAttrAndExec( attr, "iyy", iyy = _rkURDFAttrDouble( attr ) ) else
-    zXMLCheckAttrAndExec( attr, "iyz", iyz = _rkURDFAttrDouble( attr ) ) else
-    zXMLCheckAttrAndExec( attr, "izz", izz = _rkURDFAttrDouble( attr ) );
+    zXMLCheckAttrAndExec( attr, "ixx", ixx = zXMLGetAttrDouble( attr ) ) else
+    zXMLCheckAttrAndExec( attr, "ixy", ixy = zXMLGetAttrDouble( attr ) ) else
+    zXMLCheckAttrAndExec( attr, "ixz", ixz = zXMLGetAttrDouble( attr ) ) else
+    zXMLCheckAttrAndExec( attr, "iyy", iyy = zXMLGetAttrDouble( attr ) ) else
+    zXMLCheckAttrAndExec( attr, "iyz", iyz = zXMLGetAttrDouble( attr ) ) else
+    zXMLCheckAttrAndExec( attr, "izz", izz = zXMLGetAttrDouble( attr ) );
   }
   zMat3DCreate( &lc->data.mp.inertia, ixx, ixy, ixz, ixy, iyy, iyz, ixz, iyz, izz );
   return true;
@@ -371,7 +354,7 @@ static bool _rkURDFEvalLinkVisual(xmlNode *node, rkURDFRobotInfo *robot_info, rk
   zListInsertHead( &robot_info->shape_list, sc );
   if( ( str = zXMLFindNodeAttr( node, "name" ) ) ){
     sc->data.name = zStrClone( str );
-    xmlFree( str );
+    zXMLFree( str );
   } else{
     sprintf( buf, "%s_%d", lc->data.name, zListSize(&lc->data.shape_p_list) );
     sc->data.name = zStrClone( buf );
@@ -456,7 +439,7 @@ static bool _rkURDFEvalJointParent(xmlNode *node, rkURDFRobotInfo *robot_info, r
   char *str;
 
   _rkURDFBindJointParent( robot_info, ( str = zXMLFindNodeAttr( node, "link" ) ), jc );
-  xmlFree( str );
+  zXMLFree( str );
   return true;
 }
 
@@ -465,7 +448,7 @@ static bool _rkURDFEvalJointChild(xmlNode *node, rkURDFRobotInfo *robot_info, rk
   char *str;
 
   _rkURDFBindJointChild( robot_info, ( str = zXMLFindNodeAttr( node, "link" ) ), jc );
-  xmlFree( str );
+  zXMLFree( str );
   return true;
 }
 
@@ -474,7 +457,7 @@ static bool _rkURDFEvalJointAxis(xmlNode *node, rkURDFJointListCell *jc)
   char *str;
 
   _rkURDFReadVec( ( str = zXMLFindNodeAttr( node, "xyz" ) ), &jc->data.axis );
-  xmlFree( str );
+  zXMLFree( str );
   return true;
 }
 
@@ -926,15 +909,17 @@ bool rkURDFWriteZTK(const char *inputfilename, const char *outputfilename)
 {
   FILE *fp;
   ZTK ztk;
+  bool ret = false;
 
+  if( !_rkURDFReadZTK( &ztk, inputfilename ) ) goto TERMINATE;
   if( !( fp = fopen( outputfilename, "w" ) ) ){
     ZOPENERROR( outputfilename );
-    return false;
+    goto TERMINATE;
   }
-  ZTKInit( &ztk );
-  if( _rkURDFReadZTK( &ztk, inputfilename ) )
-    ZTKFPrint( fp, &ztk );
-  ZTKDestroy( &ztk );
+  ZTKFPrint( fp, &ztk );
   fclose( fp );
-  return true;
+  ret = true;
+ TERMINATE:
+  ZTKDestroy( &ztk );
+  return ret;
 }

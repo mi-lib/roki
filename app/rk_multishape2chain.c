@@ -15,7 +15,7 @@ bool mshape2chainConvert(zMultiShape3D *ms, char basename[])
 
   zStrCopy( name, basename, BUFSIZ );
   zStrCat( name, "_chain", BUFSIZ );
-  zAddSuffix( name, ZEDA_ZTK_SUFFIX, filename, BUFSIZ );
+  if( !zAddSuffix( name, ZEDA_ZTK_SUFFIX, filename, BUFSIZ ) ) return false;
   if( !( fp = fopen( filename, "w" ) ) ){
     ZOPENERROR( filename );
     return false;
@@ -35,12 +35,13 @@ int main(int argc, char *argv[])
 {
   zMultiShape3D ms;
   char basename[BUFSIZ];
+  bool ret;
 
   if( argc == 1 ) mshape2chainUsage( argv[0] );
+  if( !zGetBasename( argv[1], basename, BUFSIZ ) ) return EXIT_FAILURE;
   if( !zMultiShape3DReadZTK( &ms, argv[1] ) )
     return EXIT_FAILURE;
-  zGetBasename( argv[1], basename, BUFSIZ );
-  mshape2chainConvert( &ms, basename );
+  ret = mshape2chainConvert( &ms, basename );
   zMultiShape3DDestroy( &ms );
-  return EXIT_SUCCESS;
+  return ret ? EXIT_SUCCESS : EXIT_FAILURE;
 }

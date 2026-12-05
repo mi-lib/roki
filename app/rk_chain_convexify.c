@@ -127,9 +127,8 @@ void rcc_output(rkChain *chain)
   char outputfile_default[BUFSIZ];
 
   if( !option[RCC_OUTPUTFILE].flag ){
-    strcpy( outputfile_default, option[RCC_SRCFILE].arg );
+    zStrCopy( outputfile_default, option[RCC_SRCFILE].arg, BUFSIZ );
     zGetBasenameDRC( outputfile_default );
-    zCutSuffix( outputfile_default );
     zStrCat( outputfile_default, "_convex.ztk", BUFSIZ );
     option[RCC_OUTPUTFILE].arg  = outputfile_default;
   }

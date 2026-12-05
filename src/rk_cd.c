@@ -466,25 +466,11 @@ void rkCDColChkGJKOnly(rkCD *cd)
   }
 }
 
-/* the closest point on the boundary of a polyhedron to a point. Note that zPH3DClosest() returns the
+/* the closest point on the boundary of a polyhedron is used, since zPH3DClosest() returns the
  * point itself if it is inside of the polyhedron. */
-static void _rkCDPH3DBoundaryClosest(zPH3D *ph, zVec3D *point, zVec3D *cp)
-{
-  zVec3D ncp;
-  double d, dmin = HUGE_VAL;
-  int i;
-
-  zVec3DCopy( point, cp );
-  for( i=0; i<zPH3DFaceNum(ph); i++ )
-    if( ( d = zTri3DClosest( zPH3DFace(ph,i), point, &ncp ) ) < dmin ){
-      zVec3DCopy( &ncp, cp );
-      dmin = d;
-    }
-}
-
 static bool _rkCDVertNorm(zPH3D *ph, zVec3D *vert, zVec3D *norm, zVec3D *pro)
 {
-  _rkCDPH3DBoundaryClosest( ph, vert, pro );
+  zPH3DBoundaryClosest( ph, vert, pro );
   _zVec3DSub( pro, vert, norm );
   if( zVec3DIsTiny( norm ) ) return false;
   zVec3DNormalizeNCDRC( norm );

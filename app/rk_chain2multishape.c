@@ -49,9 +49,9 @@ int main(int argc, char *argv[])
   bool ret;
 
   if( argc == 1 ) chain2mshapeUsage( argv[0] );
-  zGetBasename( argv[1], basename, BUFSIZ );
+  if( !zGetBasename( argv[1], basename, BUFSIZ ) ) return EXIT_FAILURE;
   zStrCat( basename, "_shape", BUFSIZ );
-  zAddSuffix( basename, ZEDA_ZTK_SUFFIX, filename, BUFSIZ );
+  if( !zAddSuffix( basename, ZEDA_ZTK_SUFFIX, filename, BUFSIZ ) ) return EXIT_FAILURE;
   if( !rkChainReadZTK( &chain, argv[1] ) )
     return EXIT_FAILURE;
   ret = chain2mshapeConvert( &chain, filename );

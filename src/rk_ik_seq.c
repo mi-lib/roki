@@ -113,7 +113,7 @@ bool rkIKSeqPrintFile(const rkIKSeq *seq, const char filename[])
   char fname[BUFSIZ];
   FILE *fp;
 
-  zAddSuffix( filename, RK_IKSEQ_SUFFIX, fname, BUFSIZ );
+  if( !zAddSuffix( filename, RK_IKSEQ_SUFFIX, fname, BUFSIZ ) ) return false;
   if( !( fp = fopen( fname, "w" ) ) ){
     ZOPENERROR( fname );
     return false;
