@@ -185,11 +185,18 @@ bool assert_brfloat_comp(rkJoint *joint1, rkJoint *joint2)
 bool assert_clone_one(char *str, void (*set_func)(rkJoint*), bool (*comp_func)(rkJoint*,rkJoint*))
 {
   rkJoint jorg, jcln;
+  bool result;
 
   if( rkJointAssignByStr( &jorg, str ) == NULL ) return false;
   set_func( &jorg );
-  if( rkJointClone( &jorg, &jcln, NULL, NULL ) == NULL ) return false;
-  return comp_func( &jorg, &jcln );
+  if( rkJointClone( &jorg, &jcln, NULL, NULL ) == NULL ){
+    rkJointDestroy( &jorg );
+    return false;
+  }
+  result = comp_func( &jorg, &jcln );
+  rkJointDestroy( &jorg );
+  rkJointDestroy( &jcln );
+  return result;
 }
 
 void assert_clone(void)

@@ -75,6 +75,7 @@ int main(void)
 
   check_test( &pend, dis, vel, acc );
 
+  rkChainDestroyABI( &pend );
   rkChainDestroy( &pend );
   zVecFreeAtOnce( 3, dis, vel, acc );
   return 0;
