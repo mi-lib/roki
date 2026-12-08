@@ -713,10 +713,9 @@ static void _rkChainInertiaMatUV(rkChain *chain, const zVec bias, zMat inertia)
 
   rkChainSetJointAccAll( chain, NULL );
   /* inertia matrix */
-  zVecAssignArray( &h, zMatRowSizeNC(inertia), NULL );
   for( i=j=0; j<rkChainLinkNum(chain); j++ )
     for( k=0; k<rkChainLinkJointDOF(chain,j); k++, i++ ){
-      h.buf = zMatRowBufNC( inertia, i );
+      zVecAssignArray( &h, zMatRowSizeNC(inertia), zMatRowBufNC( inertia, i ) );
       acc[k] = 1;
       rkChainLinkJointSetAcc( chain, j, acc );
       rkChainUpdateID0G( chain );
