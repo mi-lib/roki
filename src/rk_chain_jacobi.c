@@ -1,10 +1,10 @@
 /* RoKi - Robot Kinetics library
  * Copyright (C) 1998 Tomomichi Sugihara (Zhidao)
  *
- * rk_jacobi - basic manipulator Jacobian matrix
+ * rk_chain_jacobi - basic manipulator Jacobian matrix
  */
 
-#include <roki/rk_jacobi.h>
+#include <roki/rk_chain.h>
 
 /* Manipulator Jacobian matrix */
 

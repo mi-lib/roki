@@ -1,6 +1,6 @@
 /* inverse kinematics solver */
 
-#include <roki/rk_ik.h>
+#include <roki/rk_chain.h>
 
 static rkChain chain;
 static rkIKSeq ik_seq;

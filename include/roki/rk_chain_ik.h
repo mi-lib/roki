@@ -1,14 +1,15 @@
 /* RoKi - Robot Kinetics library
  * Copyright (C) 1998 Tomomichi Sugihara (Zhidao)
  *
- * rk_ik - inverse kinematics
+ * rk_chain_ik - inverse kinematics
  */
 
-#ifndef __RK_IK_H__
-#define __RK_IK_H__
+#ifndef __RK_CHAIN_IK_H__
+#define __RK_CHAIN_IK_H__
 
-#include <roki/rk_jacobi.h>
-#include <roki/rk_ik_cell.h>
+/* NOTE: never include this header file in user programs. */
+
+#include <roki/rk_chain_ik_cell.h>
 
 /* ********************************************************** */
 /* inverse kinematics solver class
@@ -31,7 +32,7 @@
     where
      \a name : name of the constraint
      \a priority: priority of the constraint (A larger number means higher priority.)
-     \a attr : attributes of the inverse kinematics constraint (see 'rk_ik_cell.h')
+     \a attr : attributes of the inverse kinematics constraint (see 'rk_chain_ik_cell.h')
      \a mask : mask for an attribute to be specified
     Note that * of the above rkChainRegisterIKCell* is the wild card.
     The following functions are avaible for real implementations of rkChainRegisterIKCell*:
@@ -59,7 +60,7 @@
 
  * ***********************************************************/
 
-ZDEF_STRUCT( __ROKI_CLASS_EXPORT, rkIK ){
+ZDEF_DECLED_STRUCT( __ROKI_CLASS_EXPORT, rkIK ){
   bool *joint_is_enabled;   /*!< flag to check if each joint is enabled to cooperate */
   double *joint_weight;     /*!< joint cooperating weight */
   zVec joint_vec;           /*!< joint vector */
@@ -144,7 +145,7 @@ __ROKI_EXPORT bool rkChainRegisterIKJointAll(rkChain *chain, double weight);
  * to the list of the inverse kinematics constraint cells of a kinematic chain \a chain.
  * \a priority is the priority of the constraint.
  * \a attr contains attributes of the attention property (link or point to be constrained). See
- * rk_ik_cell.h for detail. \a mask specifies the attributes of \a attr to be validated.
+ * rk_chain_ik_cell.h for detail. \a mask specifies the attributes of \a attr to be validated.
  * \a constraint is a set of functions that provide referential values, the constraint matrix,
  * the constraint vector, the reference bound to the current posture, and the accumulated error.
  * \a util is available for programmers' conveniences, which points any type of data chunk.
@@ -286,7 +287,7 @@ __ROKI_EXPORT bool rkChainIKConfWriteZTK(const rkChain *chain, const char *filen
 
 __END_DECLS
 
-#include <roki/rk_ik_seq.h> /* inverse kinematics sequence */
-#include <roki/rk_ik_imp.h> /* inverse kinematics impedance control */
+#include <roki/rk_chain_ik_seq.h> /* inverse kinematics sequence */
+#include <roki/rk_chain_ik_imp.h> /* inverse kinematics impedance control */
 
-#endif /* __RK_IK_H__ */
+#endif /* __RK_CHAIN_IK_H__ */

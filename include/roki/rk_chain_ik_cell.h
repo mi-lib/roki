@@ -1,15 +1,13 @@
 /* RoKi - Robot Kinetics library
  * Copyright (C) 1998 Tomomichi Sugihara (Zhidao)
  *
- * rk_ik_cell - inverse kinematics: cell
+ * rk_chain_ik_cell - inverse kinematics: cell
  */
 
-#ifndef __RK_IK_CELL_H__
-#define __RK_IK_CELL_H__
+#ifndef __RK_CHAIN_IK_CELL_H__
+#define __RK_CHAIN_IK_CELL_H__
 
 /* NOTE: never include this header file in user programs. */
-
-ZDECL_STRUCT( rkChain );
 
 /*! \union rkIKRef
  * \brief reference data class.
@@ -47,7 +45,7 @@ ZDEF_STRUCT( __ROKI_CLASS_EXPORT, rkIKAcm ){
 /*! \struct rkIKAttr
  * \brief IK attribute class.
  */
-ZDEF_STRUCT( __ROKI_CLASS_EXPORT, rkIKAttr ){
+ZDEF_DECLED_STRUCT( __ROKI_CLASS_EXPORT, rkIKAttr ){
   int user_defined_type;  /*!< user-defined type identifier */
   int id;                 /*!< attention link IDs */
   int id_sub;             /*!< attention subordinate link IDs */
@@ -94,12 +92,12 @@ typedef void (* rkIKBind_fp)(rkChain*,rkIKAttr*,void*,rkIKRef*);
 /*! \brief error accumulation function pointer */
 typedef zVec3D* (* rkIKAcm_fp)(rkChain*,rkIKAcm*,void*,zVec3D*);
 
-ZDECL_STRUCT( rkIKCell );
+ZDECL_STRUCT( rkIKCellList );
 
 /*! \struct rkIKConstraint
  * \brief IK constraint class.
  */
-ZDEF_STRUCT( __ROKI_CLASS_EXPORT, rkIKConstraint ){
+ZDEF_DECLED_STRUCT( __ROKI_CLASS_EXPORT, rkIKConstraint ){
   const char *typestr; /*!< a string to identify constraint type */
   rkIKRef_fp  ref_fp;  /*!< reference function pointer */
   rkIKCMat_fp cmat_fp; /*!< constraint matrix function pointer */
@@ -129,7 +127,7 @@ ZDEF_STRUCT( __ROKI_CLASS_EXPORT, rkIKCellDat ){
   /*! \endcond */
 };
 
-ZEDA_DEF_LIST_CLASS( rkIKCellList, rkIKCell, rkIKCellDat );
+ZEDA_DEF_DECLED_LIST_CLASS( rkIKCellList, rkIKCell, rkIKCellDat );
 
 __BEGIN_DECLS
 
@@ -269,4 +267,4 @@ __ROKI_EXPORT const rkIKConstraint rk_ik_constraint_world_angular_momentum_about
 
 __END_DECLS
 
-#endif /* __RK_IK_CELL_H__ */
+#endif /* __RK_CHAIN_IK_CELL_H__ */

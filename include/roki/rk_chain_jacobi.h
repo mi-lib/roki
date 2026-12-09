@@ -1,13 +1,13 @@
 /* RoKi - Robot Kinetics library
  * Copyright (C) 1998 Tomomichi Sugihara (Zhidao)
  *
- * rk_jacobi - basic manipulator Jacobian matrix
+ * rk_chain_jacobi - basic manipulator Jacobian matrix
  */
 
-#ifndef __RK_JACOBI_H__
-#define __RK_JACOBI_H__
+#ifndef __RK_CHAIN_JACOBI_H__
+#define __RK_CHAIN_JACOBI_H__
 
-#include <roki/rk_chain.h>
+/* NOTE: never include this header file in user programs. */
 
 __BEGIN_DECLS
 
@@ -103,4 +103,4 @@ __ROKI_EXPORT double rkJacobiManip(zMat jacobi);
 
 __END_DECLS
 
-#endif /* __RK_JACOBI_H__ */
+#endif /* __RK_CHAIN_JACOBI_H__ */

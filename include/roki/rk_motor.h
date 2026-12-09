@@ -39,7 +39,7 @@ ZDEF_STRUCT( __ROKI_CLASS_EXPORT, rkMotorCom ){
 /*! \struct rkMotorSpec
  * \brief motor specification class.
  */
-ZDEF_STRUCT( __ROKI_CLASS_EXPORT, rkMotorSpec ){
+ZDEF_DECLED_STRUCT( __ROKI_CLASS_EXPORT, rkMotorSpec ){
   Z_NAMED_CLASS;
   void *prp;
   rkMotorCom *com;
@@ -128,7 +128,7 @@ __END_DECLS
 /*! \struct rkMotor
  * \brief motor class
  */
-ZDEF_STRUCT( __ROKI_CLASS_EXPORT, rkMotor ){
+ZDEF_DECLED_STRUCT( __ROKI_CLASS_EXPORT, rkMotor ){
   rkMotorSpec *spec;
   void *state;
 };

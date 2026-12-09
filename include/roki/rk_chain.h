@@ -8,8 +8,10 @@
 #define __RK_CHAIN_H__
 
 #include <roki/rk_link.h>
-#include <roki/rk_ik_cell.h>
 
+ZDECL_STRUCT( rkIKAttr );
+ZDECL_STRUCT( rkIKCell );
+ZDECL_STRUCT( rkIKConstraint );
 ZDECL_STRUCT( rkIK );
 ZDECL_STRUCT( rkFDEquation );
 
@@ -898,7 +900,8 @@ __ROKI_EXPORT void rkChainConnectivityFPrint(FILE *fp, const rkChain *chain);
 
 __END_DECLS
 
-#include <roki/rk_ik.h>
+#include <roki/rk_chain_jacobi.h>
+#include <roki/rk_chain_ik.h>
 
 #if defined( __ZEDA_USE_LIBXML ) && defined( __ROKI_USE_URDF )
 #include <roki/rk_chain_urdf.h>

@@ -1,7 +1,7 @@
 /* RoKi - Robot Kinetics library
  * Copyright (C) 1998 Tomomichi Sugihara (Zhidao)
  *
- * rk_ik_imp - inverse kinematics: impedance control
+ * rk_chain_ik_imp - inverse kinematics: impedance control
  */
 
 #include <roki/rk_chain.h>

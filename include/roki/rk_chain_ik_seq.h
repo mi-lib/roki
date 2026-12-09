@@ -1,11 +1,11 @@
 /* RoKi - Robot Kinetics library
  * Copyright (C) 1998 Tomomichi Sugihara (Zhidao)
  *
- * rk_ik_seq - inverse kinematics: sequence
+ * rk_chain_ik_seq - inverse kinematics: sequence
  */
 
-#ifndef __RK_IK_SEQ_H__
-#define __RK_IK_SEQ_H__
+#ifndef __RK_CHAIN_IK_SEQ_H__
+#define __RK_CHAIN_IK_SEQ_H__
 
 /* NOTE: never include this header file in user programs. */
 
@@ -67,4 +67,4 @@ __ROKI_EXPORT void rkIKSeqFPrint(FILE *fp, const rkIKSeq *seq);
 
 __END_DECLS
 
-#endif /* __RK_IK_SEQ_H__ */
+#endif /* __RK_CHAIN_IK_SEQ_H__ */

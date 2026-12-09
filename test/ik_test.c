@@ -1,4 +1,4 @@
-#include <roki/rk_ik.h>
+#include <roki/rk_chain.h>
 
 void chain_create_link(rkChain *chain, int i, rkJointCom *com)
 {

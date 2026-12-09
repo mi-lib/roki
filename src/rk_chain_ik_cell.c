@@ -1,7 +1,7 @@
 /* RoKi - Robot Kinetics library
  * Copyright (C) 1998 Tomomichi Sugihara (Zhidao)
  *
- * rk_ik_cell - inverse kinematics: cell
+ * rk_chain_ik_cell - inverse kinematics: cell
  */
 
 #include <roki/rk_chain.h>

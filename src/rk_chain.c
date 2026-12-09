@@ -821,7 +821,7 @@ bool (* rkChainInertiaMatBiasVecG)(rkChain*,zMat,zVec,const zVec6D*) = rkChainIn
 
 /* forward dynamics */
 
-ZDEF_STRUCT( __ROKI_CLASS_EXPORT, rkFDEquation ){
+ZDEF_DECLED_STRUCT( __ROKI_CLASS_EXPORT, rkFDEquation ){
   zMat fd_mat;
   zVec fd_vec;
   zVec _le_s;

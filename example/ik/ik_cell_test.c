@@ -188,8 +188,9 @@ bool rkIKRegSelect_select_link(void* instance){
 
 bool rkIKRegSelect_link(void* instance){
   rkIKCell* cell;
+  int target;
   cell = (rkIKCell*)(instance);
-  int target = cell->data.attr.user_defined_type & RK_IK_ATTR_TYPE_TARGET;
+  target = cell->data.attr.user_defined_type & RK_IK_ATTR_TYPE_TARGET;
   return (target == RK_IK_ATTR_TYPE_TARGET__LINK);
 }
 
@@ -203,8 +204,9 @@ bool rkIKRegSelect_select_com(void* instance){
 
 bool rkIKRegSelect_com(void* instance){
   rkIKCell* cell;
+  int target;
   cell = (rkIKCell*)(instance);
-  int target = cell->data.attr.user_defined_type & RK_IK_ATTR_TYPE_TARGET;
+  target = cell->data.attr.user_defined_type & RK_IK_ATTR_TYPE_TARGET;
   return (target == RK_IK_ATTR_TYPE_TARGET__COM);
 }
 
@@ -218,8 +220,9 @@ bool rkIKRegSelect_select_pos(void* instance){
 
 bool rkIKRegSelect_pos(void* instance){
   rkIKCell* cell;
+  int quantity;
   cell = (rkIKCell*)(instance);
-  int quantity = cell->data.attr.user_defined_type & RK_IK_ATTR_TYPE_QUANTITY;
+  quantity = cell->data.attr.user_defined_type & RK_IK_ATTR_TYPE_QUANTITY;
   return (quantity == RK_IK_ATTR_TYPE_QUANTITY__POS);
 }
 
@@ -234,8 +237,9 @@ bool rkIKRegSelect_select_att(void* instance){
 
 bool rkIKRegSelect_att(void* instance){
   rkIKCell* cell;
+  int quantity;
   cell = (rkIKCell*)(instance);
-  int quantity = cell->data.attr.user_defined_type & RK_IK_ATTR_TYPE_QUANTITY;
+  quantity = cell->data.attr.user_defined_type & RK_IK_ATTR_TYPE_QUANTITY;
   return (quantity == RK_IK_ATTR_TYPE_QUANTITY__ATT);
 }
 
@@ -249,8 +253,9 @@ bool rkIKRegSelect_select_am(void* instance){
 
 bool rkIKRegSelect_am(void* instance){
   rkIKCell* cell;
+  int quantity;
   cell = (rkIKCell*)(instance);
-  int quantity = cell->data.attr.user_defined_type & RK_IK_ATTR_TYPE_QUANTITY;
+  quantity = cell->data.attr.user_defined_type & RK_IK_ATTR_TYPE_QUANTITY;
   return (quantity == RK_IK_ATTR_TYPE_QUANTITY__AM);
 }
 
@@ -567,12 +572,130 @@ bool rkIKRegSelect_fprintZTK_as_constraint_key(FILE *fp, void* chain, void* inst
 
 /* test code that includes the header --------------------------------------*/
 #define H5_ZTK "../model/H5.ztk"
+
+void check_set_get(rkIKRegSelectClass *test, void *instance)
+{
+  const char in_name[] = "set_name";
+  const char *out_name;
+  int in_priority=999;
+  int out_priority;
+  int in_link_id=1;
+  int out_link_id;
+  double in_ap_x=0.1, in_ap_y=0.2, in_ap_z=0.3;
+  double out_ap_x, out_ap_y, out_ap_z;
+  double in_wx=0.01, in_wy=0.02, in_wz=0.03;
+  double out_wx, out_wy, out_wz;
+  int in_sub_link_frame_id=6;
+  int out_sub_link_frame_id;
+
+  printf("set/get_name\n");
+  test->set_name( instance, in_name );
+  out_name = test->get_name( instance );
+  printf( "  get_name = %s : ", out_name );
+  printf( "%s\n", ((strcmp( in_name, out_name )==0) ? "OK" : "NG!!" ));
+  /**/
+  printf("set/get_priority : ");
+  test->set_priority( instance, in_priority );
+  out_priority = test->get_priority( instance );
+  printf( "%s\n", ((in_priority==out_priority) ? "OK" : "NG" ));
+  /**/
+  printf("set/get_link_id : ");
+  test->set_link_id( instance, in_link_id );
+  out_link_id = test->get_link_id( instance );
+  printf("%s\n", ( (in_link_id==out_link_id) ? "OK" : "NG!!" ));
+  printf("  link_id = %d\n", out_link_id);
+  /**/
+  printf("set/get_ap : ");
+  test->set_ap( instance, in_ap_x, in_ap_y, in_ap_z );
+  test->get_ap( instance, &out_ap_x, &out_ap_y, &out_ap_z);
+  printf("%s\n", ( ((in_ap_x==out_ap_x) && (in_ap_y==out_ap_y) && (in_ap_z==out_ap_z)) ? "OK" : "NG!!" ));
+  printf("  v1 = %.2f, v2 = %.2f, v3 = %.2f\n", out_ap_x, out_ap_y, out_ap_z);
+  /**/
+  printf("set/get_weight : ");
+  test->set_weight( instance, in_wx, in_wy, in_wz );
+  test->get_weight( instance, &out_wx, &out_wy, &out_wz);
+  printf("%s\n", ( ((in_wx==out_wx) && (in_wy==out_wy) && (in_wz==out_wz)) ? "OK" : "NG!!" ));
+  printf("  w1 = %.2f, w2 = %.2f, w3 = %.2f\n", out_wx, out_wy, out_wz);
+  /**/
+  printf("set/get_sub_link_frame_id : ");
+  test->set_sub_link_frame_id( instance, in_sub_link_frame_id );
+  out_sub_link_frame_id = test->get_sub_link_frame_id( instance );
+  printf("%s\n", ( (in_sub_link_frame_id==out_sub_link_frame_id) ? "OK" : "NG!!" ));
+  printf("  sub_link_frame_id = %d\n", out_sub_link_frame_id);
+}
+
+void check_ztk_io(rkIKRegSelectClass *test, void *instance, void *chain, const char *name)
+{
+  const char ztk_filepath[] = "ik_cell_test.ztk";
+  FILE *fp;
+  ZTK ztk;
+  void *instance_02;
+
+  test->set_name( instance, name );
+  printf("test ZTK I/O: %s\n  ", name );
+  /* fprint_ztk file */
+  if( !( fp = fopen( ztk_filepath, "w" ) ) ){
+    ZOPENERROR( ztk_filepath );
+    return;
+  }
+  test->fprint_ztk( fp, chain, instance );
+  fclose( fp );
+  /* from_ztk file */
+  ZTKParse( &ztk, ztk_filepath );
+  ZTKKeyRewind( &ztk );
+  printf( "find constraint key : %s\n  ", ZTKKeyCmp( &ztk, "constraint" ) ? "OK" : "NG" );
+  instance_02 = test->from_ztk( chain, &ztk );
+  ZTKDestroy( &ztk );
+  /* fprint_ztk as stdout */
+  test->fprint_ztk( stdout, chain, instance_02 );
+  test->free( &instance_02 );
+  remove( ztk_filepath );
+}
+
+void *check_reg(rkIKRegSelectClass *test, void *instance, void *chain, const char *label)
+{
+  void *cell;
+
+  printf("call %s : ", label);
+  cell = test->reg( instance, chain );
+  printf("%s\n", (cell!=NULL ? "OK." : "NG!!"));
+  return cell;
+}
+
+void check_unreg(rkIKRegSelectClass *test, void *chain, void *cell)
+{
+  printf("  unreg %s\n", (test->unreg( chain, cell ) ? "OK." : "NG!!"));
+}
+
+void check_reg_unreg(rkIKRegSelectClass *test, void *instance, void *chain, const char *label)
+{
+  check_unreg( test, chain, check_reg( test, instance, chain, label ) );
+}
+
+void check_copy(rkIKRegSelectClass *test, void *instance)
+{
+  void *copy_instance = NULL;
+  int src_link_id, copy_link_id;
+
+  test->init( &copy_instance );
+  test->copy( instance, copy_instance );
+  src_link_id = test->get_link_id( instance );
+  copy_link_id = test->get_link_id( copy_instance );
+  printf("copy %s\n", (src_link_id==copy_link_id ? "OK." : "NG!"));
+  test->free( &copy_instance );
+}
+
 int main(int argc, char *argv[])
 {
   bool com, link;
   bool pos, att, am;
   bool wld_frame, sub_link_frame;
   bool force;
+  rkChain instance_chain;
+  void *chain = NULL;
+  const char name_wld_pos[] = "test_wld_pos";
+  void *cell_wld_pos;
+  const char *out_name_wld_pos;
 
   void* instance = NULL;
   rkIKRegSelectClass* test = &rkIKRegSelectClassImpl;
@@ -645,56 +768,8 @@ int main(int argc, char *argv[])
   printf("unselect_force\n");
   printf("  force  = %d\n", force);
   /**/
-  int in_priority=999;
-  int out_priority;
-  int in_link_id=1;
-  int out_link_id;
-  double in_ap_x=0.1, in_ap_y=0.2, in_ap_z=0.3;
-  double out_ap_x, out_ap_y, out_ap_z;
-  double in_wx=0.01, in_wy=0.02, in_wz=0.03;
-  double out_wx, out_wy, out_wz;
-  int in_sub_link_frame_id=6;
-  int out_sub_link_frame_id;
-  /**/
-  const char in_name[] = "set_name";
-  printf("set/get_name\n");
-  test->set_name( instance, in_name );
-  const char* out_name = test->get_name( instance );
-  printf( "  get_name = %s : ", out_name );
-  printf( "%s\n", ((strcmp( in_name, out_name )==0) ? "OK" : "NG!!" ));
-  /**/
-  printf("set/get_priority : ");
-  test->set_priority( instance, in_priority );
-  out_priority = test->get_priority( instance );
-  printf( "%s\n", ((in_priority==out_priority) ? "OK" : "NG" ));
-  /**/
-  printf("set/get_link_id : ");
-  test->set_link_id( instance, in_link_id );
-  out_link_id = test->get_link_id( instance );
-  printf("%s\n", ( (in_link_id==out_link_id) ? "OK" : "NG!!" ));
-  printf("  link_id = %d\n", out_link_id);
-  /**/
-  printf("set/get_ap : ");
-  test->set_ap( instance, in_ap_x, in_ap_y, in_ap_z );
-  test->get_ap( instance, &out_ap_x, &out_ap_y, &out_ap_z);
-  printf("%s\n", ( ((in_ap_x==out_ap_x) && (in_ap_y==out_ap_y) && (in_ap_z==out_ap_z)) ? "OK" : "NG!!" ));
-  printf("  v1 = %.2f, v2 = %.2f, v3 = %.2f\n", out_ap_x, out_ap_y, out_ap_z);
-  /**/
-  printf("set/get_weight : ");
-  test->set_weight( instance, in_wx, in_wy, in_wz );
-  test->get_weight( instance, &out_wx, &out_wy, &out_wz);
-  printf("%s\n", ( ((in_wx==out_wx) && (in_wy==out_wy) && (in_wz==out_wz)) ? "OK" : "NG!!" ));
-  printf("  w1 = %.2f, w2 = %.2f, w3 = %.2f\n", out_wx, out_wy, out_wz);
-  /**/
-  printf("set/get_sub_link_frame_id : ");
-  test->set_sub_link_frame_id( instance, in_sub_link_frame_id );
-  out_sub_link_frame_id = test->get_sub_link_frame_id( instance );
-  printf("%s\n", ( (in_sub_link_frame_id==out_sub_link_frame_id) ? "OK" : "NG!!" ));
-  printf("  sub_link_frame_id = %d\n", out_sub_link_frame_id);
-  /**/
-  void* chain = NULL;
+  check_set_get( test, instance );
   /* use wrapper as possible */
-  rkChain instance_chain;
   chain = &instance_chain;
   rkChainReadZTK( (rkChain*)(chain), H5_ZTK );
   rkChainCreateIK( (rkChain*)(chain) );
@@ -704,104 +779,54 @@ int main(int argc, char *argv[])
   test->select_link( instance );
   test->select_pos( instance );
   test->select_wld_frame( instance );
-  test->set_link_id( instance, in_link_id );
+  test->set_link_id( instance, 1 );
   /* test ztk I/O */
-  const char name_wld_pos[] = "test_wld_pos";
-  test->set_name( instance, name_wld_pos );
-  printf("test ZTK I/O: %s\n  ", name_wld_pos );
-  const char ztk_filepath[] = "ik_cell_test.ztk";
-  /* fprint_ztk file */
-  FILE* fp = fopen( ztk_filepath, "w" );
-  test->fprint_ztk( fp, chain, instance );
-  fclose( fp );
-  /* from_ztk file */
-  ZTK ztk;
-  ZTKParse( &ztk, ztk_filepath );
-  ZTKKeyRewind( &ztk );
-  printf( "find constraint key : %s\n  ", ZTKKeyCmp( &ztk, "constraint" ) ? "OK" : "NG" );
-  void* instance_02 = test->from_ztk( chain, &ztk );
-  /* fprint_ztk as stdout */
-  test->fprint_ztk( stdout, chain, instance_02 );
-  test->free( &instance_02 );
+  check_ztk_io( test, instance, chain, name_wld_pos );
   /**/
-  printf("call reg_api_world_pos : ");
-  void* cell_wld_pos = test->reg( instance, chain );
-  printf("%s\n", (cell_wld_pos!=NULL ? "OK." : "NG!!"));
-  const char* out_name_wld_pos = rkIKCellName( (rkIKCell*)cell_wld_pos );
+  cell_wld_pos = check_reg( test, instance, chain, "reg_api_world_pos" );
+  out_name_wld_pos = rkIKCellName( (rkIKCell*)cell_wld_pos );
   printf( "  rkIKCellName = %s : ", out_name_wld_pos );
   printf( "%s\n", ((strcmp(name_wld_pos, out_name_wld_pos)==0) ? "OK" : "NG") );
-  bool is_unreg_ok;
-  is_unreg_ok = test->unreg( chain, cell_wld_pos );
-  printf("  unreg %s\n", (is_unreg_ok ? "OK." : "NG!!"));
+  check_unreg( test, chain, cell_wld_pos );
   /**/
   test->reset( instance );
   test->select_link( instance );
   test->select_att( instance );
   test->select_wld_frame( instance );
-  printf("call reg_api_world_att : ");
-  void* cell_wld_att = test->reg( instance, chain );
-  printf("%s\n", (cell_wld_att!=NULL ? "OK." : "NG!!"));
-  is_unreg_ok = test->unreg( chain, cell_wld_att );
-  printf("  unreg %s\n", (is_unreg_ok ? "OK." : "NG!!"));
+  check_reg_unreg( test, instance, chain, "reg_api_world_att" );
   /**/
   test->reset( instance );
   test->select_link( instance );
   test->select_pos( instance );
   test->select_sub_link_frame( instance );
-  printf("call reg_api_l2l_pos : ");
-  void* cell_l2l_pos = test->reg( instance, chain );
-  printf("%s\n", (cell_l2l_pos!=NULL ? "OK." : "NG!!"));
-  is_unreg_ok = test->unreg( chain, cell_l2l_pos );
-  printf("  unreg %s\n", (is_unreg_ok ? "OK." : "NG!!"));
+  check_reg_unreg( test, instance, chain, "reg_api_l2l_pos" );
   /**/
   test->reset( instance );
   test->select_link( instance );
   test->select_att( instance );
   test->select_sub_link_frame( instance );
-  printf("call reg_api_l2l_att : ");
-  void* cell_l2l_att = test->reg( instance, chain );
-  printf("%s\n", (cell_l2l_att!=NULL ? "OK." : "NG!!"));
-  is_unreg_ok = test->unreg( chain, cell_l2l_att );
-  printf("  unreg %s\n", (is_unreg_ok ? "OK." : "NG!!"));
+  check_reg_unreg( test, instance, chain, "reg_api_l2l_att" );
   /**/
   test->reset( instance );
   test->select_com( instance );
   test->select_pos( instance );
   test->select_wld_frame( instance );
-  printf("call reg_api_com : ");
-  void* cell_com = test->reg( instance, chain );
-  printf("%s\n", (cell_com!=NULL ? "OK." : "NG!!"));
-  is_unreg_ok = test->unreg( chain, cell_com );
-  printf("  unreg %s\n", (is_unreg_ok ? "OK." : "NG!!"));
+  check_reg_unreg( test, instance, chain, "reg_api_com" );
   /**/
   test->reset( instance );
   test->select_link( instance );
   test->select_am( instance );
   test->select_wld_frame( instance );
-  printf("call reg_api_am : ");
-  void* cell_am = test->reg( instance, chain );
-  printf("%s\n", (cell_am!=NULL ? "OK" : "NG!!"));
-  is_unreg_ok = test->unreg( chain, cell_am );
-  printf("  unreg %s\n", (is_unreg_ok ? "OK." : "NG!!"));
+  check_reg_unreg( test, instance, chain, "reg_api_am" );
   /**/
   test->reset( instance );
   test->select_com( instance );
   test->select_am( instance );
   test->select_wld_frame( instance );
-  printf("call reg_api_amcom : ");
-  void* cell_comam = test->reg( instance, chain );
-  printf("%s\n", (cell_comam!=NULL ? "OK" : "NG!!"));
-  is_unreg_ok = test->unreg( chain, cell_comam );
-  printf("  unreg %s\n", (is_unreg_ok ? "OK." : "NG!!"));
-
-  void* copy_instance = NULL;
-  test->init( &copy_instance );
-  test->copy( instance, copy_instance );
-  int src_link_id = test->get_link_id( instance );
-  int copy_link_id = test->get_link_id( copy_instance );
-  printf("copy %s\n", (src_link_id==copy_link_id ? "OK." : "NG!"));
+  check_reg_unreg( test, instance, chain, "reg_api_amcom" );
+  /**/
+  check_copy( test, instance );
   test->free( &instance );
-  test->free( &copy_instance );
   printf("free %s\n", (instance==NULL ? "OK." : "NG!"));
   rkChainDestroy( (rkChain*)(chain) );
   return 0;

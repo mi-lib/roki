@@ -1,4 +1,4 @@
-#include <roki/rk_jacobi.h>
+#include <roki/rk_chain.h>
 
 #define N 1
 

@@ -1,7 +1,7 @@
 /* RoKi - Robot Kinetics library
  * Copyright (C) 1998 Tomomichi Sugihara (Zhidao)
  *
- * rk_ik_seq - inverse kinematics: sequence
+ * rk_chain_ik_seq - inverse kinematics: sequence
  */
 
 #include <roki/rk_chain.h>

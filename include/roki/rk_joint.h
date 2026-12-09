@@ -64,7 +64,7 @@ ZDEF_STRUCT( __ROKI_CLASS_EXPORT, rkJointFrictionPivot ){
 /*! \struct rkJointCom
  * \brief common methods for joint class.
  */
-ZDEF_STRUCT( __ROKI_CLASS_EXPORT, rkJointCom ){
+ZDEF_DECLED_STRUCT( __ROKI_CLASS_EXPORT, rkJointCom ){
   const char *typestr; /*!< a string to identify the type of joint */
   byte dof;            /*!< degree-of-freedom of joint movement */
   void (*_init)(rkJoint*);
