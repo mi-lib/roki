@@ -206,29 +206,6 @@ zMat rkChainAMCOMMat(rkChain *chain, zMat m)
   return rkChainAMMat( chain, rkChainWldCOM(chain), m );
 }
 
-/* measure of manipulability (direct computation). */
-double rkJacobiManipDST(zMat jacobi, zIndex index, zMat k)
-{
-  zMulMatMatT( jacobi, jacobi, k );
-  return sqrt( zMatDetDST( k, index ) );
-}
-
-/* measure of manipulability. */
-double rkJacobiManip(zMat jacobi)
-{
-  zMat k;
-  zIndex index;
-  double result = 0;
-
-  k = zMatAllocSqr( zMatRowSizeNC(jacobi) );
-  index = zIndexCreate( zMatRowSizeNC(jacobi) );
-  if( k && index )
-    result = rkJacobiManipDST( jacobi, index, k );
-  zMatFree( k );
-  zIndexFree( index );
-  return result;
-}
-
 #undef __rk_jacobi_set_vector
 #undef __rk_jacobi_add_vector
 #undef __rk_jacobi_sub_vector

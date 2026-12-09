@@ -1,3 +1,4 @@
+2026.12.09. Replaced rkJacobiManip and rkJacobiManipDST with macros calling zMatRowVolume and zMatRowVolumeDST, respectively. Changed the arguments of rkJacobiManipDST. [rk_chain_jacobi]
 2026.12.09. Debugged example/ik/ik_cell_test.c. [example]
 2026.12.09. Modified rkIKAttr, rkIKConstraint, rkIKCell, rkIKCellList, rkIK, rkJointCom, rkMotorSpec, rkMotor and rkFDEquation to be defined by ZDEF_DECLED_STRUCT and ZEDA_DEF_DECLED_LIST_CLASS not to redefine the types declared in advance. [rk_chain_ik_cell, rk_chain_ik, rk_joint, rk_motor, rk_chain]
 2026.12.09. Removed manip_test and the directory example/jacobi. [example]

@@ -83,23 +83,29 @@ __ROKI_EXPORT zMat rkChainAMCOMMat(rkChain *chain, zMat m);
 
 /*! \brief measure of manipulability.
  *
- * rkJacobiManip() computes the manipulability, proposed by T. Yoshikawa(1984),
- * of a physical quantity related to a Jacobian matrix \a jacobi. Typically,
- * \a jacobi is a manipulator Jacobian matrix of a kinematic chain as defined
- * originally by Yoshikawa. However, it does not concern this function.
- * \a jacobi could be COM Jacobian matrix, angular momentum matrix, etc.
- * In any case, the value calculated represents the manipulability in a certain
- * sense.
+ * rkJacobiManip() computes the manipulability, proposed by Yoshikawa:
+ *  T. Yoshikawa, Manipulability of Robotic Mechanisms, The International Journal of Robotics Research,
+ *  4(2):3-9, 1985.
+ * of a physical quantity related to a Jacobian matrix \a jacobi, namely, the
+ * square root of the determinant of \a jacobi \a jacobi^T. Typically, \a jacobi
+ * is a manipulator Jacobian matrix of a kinematic chain as defined originally by
+ * Yoshikawa. However, it does not concern this function. \a jacobi could be COM
+ * Jacobian matrix, angular momentum matrix, etc. In any case, the value calculated
+ * represents the manipulability in a certain sense.
  *
- * rkJacobiManip() internally calls rkJacobiManipDST() with \a index and \a k,
- * which are used as workspaces. \a index and \a k have to have sizes of r x 1
- * and r x r, respectively, where r is the row size of \a jacobi.
+ * rkJacobiManipDST() does the same computation with rkJacobiManip() without
+ * allocating internal memory, where \a jacobi is destroyed.
+ *
+ * They are the same with zMatRowVolume() and zMatRowVolumeDST(), respectively.
  * \return
  * rkJacobiManip() and rkJacobiManipDST() return the calculated measure of
- * manipulability.
+ * manipulability. rkJacobiManip() returns NaN if it fails to allocate internal
+ * memory.
+ * \sa
+ * zMatRowVolume, zMatRowVolumeDST
  */
-__ROKI_EXPORT double rkJacobiManipDST(zMat jacobi, zIndex index, zMat k);
-__ROKI_EXPORT double rkJacobiManip(zMat jacobi);
+#define rkJacobiManipDST(jacobi) zMatRowVolumeDST( jacobi )
+#define rkJacobiManip(jacobi)    zMatRowVolume( jacobi )
 
 __END_DECLS
 
