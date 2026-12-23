@@ -442,6 +442,18 @@ static int _rkIKCellGetEquation(rkIK *ik, rkChain *chain, rkIKCell *cell, int s,
   return 1;
 }
 
+/* weighted squared norm of the residual of active components of a cell. */
+static double _rkIKCellEval(const rkIK *ik, const rkIKCell *cell)
+{
+  int i;
+  double eval = 0;
+
+  for( i=0; i<3; i++ )
+    if( ( RK_IK_CELL_MODE_X << i ) & cell->data.mode )
+      eval += rkIKCellWeight(cell)->e[i] * zSqr( ik->_c_vec_cell.e[i] );
+  return eval;
+}
+
 /* create a motion constraint equation of an inverse kinematics solver. */
 static bool _rkIKCreateEquation(rkIK *ik, rkChain *chain, int min_priority, rkIKCell *terminator)
 {
@@ -459,7 +471,7 @@ static bool _rkIKCreateEquation(rkIK *ik, rkChain *chain, int min_priority, rkIK
     if( !rkIKCellIsEnabled( cell ) ) continue;
     rkIKCellGetCMat( cell, chain, ik->_c_mat_cell );
     rkIKCellGetCVec( cell, chain, &ik->_c_vec_cell );
-    cell->data._eval = zVec3DWSqrNorm( &ik->_c_vec_cell, rkIKCellWeight(cell) );
+    cell->data._eval = _rkIKCellEval( ik, cell );
     ik->_eval += cell->data._eval;
     cell->data._eval = sqrt( cell->data._eval );
     if( rkIKCellPriority(cell) > min_priority )
@@ -587,12 +599,10 @@ static int _rkChainIK(rkChain *chain, zVec dis, zVec (* _get_joint_dis)(rkChain*
     for( rest=HUGE_VAL, i=0; i<iter; i++ ){
       if( !_rkIKCreateEquation( chain->_ik, chain, current_min_priority, terminator ) ) return -1;
       _solve_ik_one( chain, dis, 1.0 );
-      if( zIsTol( chain->_ik->_eval - rest, tol ) ){
-        iter_count += i;
-        break; /* further decrease not expected */
-      }
+      if( zIsTol( chain->_ik->_eval - rest, tol ) ) break; /* further decrease not expected */
       rest = chain->_ik->_eval;
     }
+    iter_count += i;
     if( terminator == zListRoot(&chain->_ik->cell_list) ) break;
     for( ; terminator_prev!=terminator; terminator_prev=zListCellNext(terminator_prev) )
       if( rkIKCellIsEnabled( terminator_prev ) )

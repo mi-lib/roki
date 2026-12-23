@@ -242,7 +242,9 @@ __ROKI_EXPORT zVec rkIKSolveEquationSRED(rkIK *ik);
  * It internally calls rkChainIKOne() in an interative manner.
  * \return
  * rkChainIKOne() returns a pointer to the updated joint displacement vector \a dis.
- * rkChainIK() returns the number of iterations.
+ * rkChainIK() returns the number of iterations. If the computation does not converge within \a iter times,
+ * \a iter is counted as the number of iterations. If constraints have different priorities, the total number
+ * of iterations for all priorities is returned.
  */
 __ROKI_EXPORT zVec rkChainIKOne(rkChain *chain, zVec dis, double dt);
 __ROKI_EXPORT int rkChainIK(rkChain *chain, zVec dis, double tol, int iter);

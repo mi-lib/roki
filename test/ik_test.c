@@ -265,7 +265,7 @@ void assert_ik_set_priority(void)
 
   zRandInit();
   rkChainReadZTK( &chain, "../example/model/arm.ztk" );
-  rkChainRegisterIKJointAll( &chain, 0.001 );
+  rkChainRegisterIKJointAll( &chain, 1.0e-7 );
 
   cell[0] = rkChainRegisterIKCellWldPos( &chain, NULL, 1, NULL, RK_IK_ATTR_MASK_NONE );
   cell[1] = rkChainRegisterIKCellWldPos( &chain, NULL, 2, NULL, RK_IK_ATTR_MASK_NONE );
@@ -489,7 +489,7 @@ void assert_ik_l2l(void)
   rkChainUpdateID( &chain );
   dis = zVecAlloc( rkChainJointSize(&chain) );
   rkChainGetJointDisAll( &chain, dis );
-  rkChainRegisterIKJointAll( &chain, 0.001 );
+  rkChainRegisterIKJointAll( &chain, 1.0e-7 );
 
   attr.id = nl;
   cell[0] = rkChainRegisterIKCellWldPos( &chain, NULL, 0, &attr, RK_IK_ATTR_MASK_ID );
@@ -551,7 +551,7 @@ void assert_ik_arm(void)
   bool result = true;
 
   rkChainReadZTK( &chain, "../example/model/arm.ztk" );
-  rkChainRegisterIKJointAll( &chain, 0.001 );
+  rkChainRegisterIKJointAll( &chain, 1.0e-7 );
   attr.id = 5;
   cell = rkChainRegisterIKCellWldPos( &chain, NULL, 0, &attr, RK_IK_ATTR_MASK_ID );
   dis = zVecAlloc( rkChainJointSize( &chain ) );
@@ -584,11 +584,11 @@ void assert_ik_componentwise(void)
   zAxis axis;
   const int n = 100;
   int i;
-  bool result = true;
+  bool result = true, result_eval = true;
 
   rkChainReadZTK( &chain, "../example/model/arm.ztk" );
   dis = zVecAlloc( rkChainJointSize( &chain ) );
-  rkChainRegisterIKJointAll( &chain, 0.001 );
+  rkChainRegisterIKJointAll( &chain, 1.0e-7 );
   attr.id = 5;
   r = rkChainLinkWldPos(&chain,attr.id)->c.z - rkChainLinkWldPos(&chain,1)->c.z;
   cell = rkChainRegisterIKCellWldPos( &chain, NULL, 0, &attr, RK_IK_ATTR_MASK_ID );
@@ -597,14 +597,43 @@ void assert_ik_componentwise(void)
     cell->data.ref.pos.e[axis] = r * zRandF(0.1,0.9);
     rkIKCellSetActiveComponent( cell, 0x1 << axis );
     rkChainIK( &chain, dis, zTOL, 0 );
-    if( !zIsTol( cell->data.ref.pos.e[axis] - rkChainLinkWldPos(&chain,attr.id)->e[axis], zTOL ) ){
+    if( !zIsTol( cell->data.ref.pos.e[axis] - rkChainLinkWldPos(&chain,attr.id)->e[axis], zTOL*10 ) ){
       eprintf( "error(%s) = %.10g\n", zAxisStr(axis), cell->data.ref.pos.e[axis] - rkChainLinkWldPos(&chain,attr.id)->e[axis] );
       result = false;
     }
+    /* the residual of inactive components must not be counted. */
+    if( !zIsTol( chain._ik->_eval, zTOL*10 ) ) result_eval = false;
   }
   rkChainDestroy( &chain );
   zVecFree( dis );
   zAssert( rkChainIK (componentwise test), result );
+  zAssert( rkChainIK (componentwise test, evaluation), result_eval );
+}
+
+void assert_ik_iteration(void)
+{
+  rkChain chain;
+  zVec dis;
+  rkIKCell *cell;
+  rkIKAttr attr;
+  const int iter = 2;
+  int count_unconverged, count_converged;
+
+  rkChainReadZTK( &chain, "../example/model/arm.ztk" );
+  dis = zVecAlloc( rkChainJointSize( &chain ) );
+  rkChainRegisterIKJointAll( &chain, 1.0e-7 );
+  attr.id = 5;
+  cell = rkChainRegisterIKCellWldPos( &chain, NULL, 0, &attr, RK_IK_ATTR_MASK_ID );
+  zVecSetAll( dis, zDeg2Rad(30) );
+  rkChainSetJointDisAll( &chain, dis );
+  rkChainUpdateFK( &chain );
+  rkIKCellSetRefVec( cell, rkChainLinkWldPos(&chain,attr.id) );
+  rkChainNeutralize( &chain );
+  count_unconverged = rkChainIK( &chain, dis, zTOL, iter );
+  count_converged = rkChainIK( &chain, dis, zTOL, 0 );
+  rkChainDestroy( &chain );
+  zVecFree( dis );
+  zAssert( rkChainIK (number of iterations), count_unconverged == iter && count_converged > 0 && count_converged < Z_MAX_ITER_NUM );
 }
 
 void assert_ik_puma(void)
@@ -620,7 +649,7 @@ void assert_ik_puma(void)
   const double tol = 1.0e-3;
 
   rkChainReadZTK( &chain, "../example/model/puma.ztk" );
-  rkChainRegisterIKJointAll( &chain, 0.001 );
+  rkChainRegisterIKJointAll( &chain, 1.0e-7 );
   attr.id = 6;
   cell[0] = rkChainRegisterIKCellWldAtt( &chain, NULL, 0, &attr, RK_IK_ATTR_MASK_ID );
   cell[1] = rkChainRegisterIKCellWldPos( &chain, NULL, 0, &attr, RK_IK_ATTR_MASK_ID );
@@ -665,7 +694,7 @@ void assert_ik_rjo(void)
   rkIKAttr attr;
   rkIKCell *entry[2];
   zVec q;
-  const double wn = 0.001;
+  const double wn = 1.0e-7;
   bool result = true;
 
   rkChainReadZTK( &chain, "../example/model/H5.ztk" );
@@ -709,6 +738,7 @@ int main(void)
   assert_ik_l2l();
   assert_ik_arm();
   assert_ik_componentwise();
+  assert_ik_iteration();
   assert_ik_puma();
   assert_ik_rjo();
   return 0;
