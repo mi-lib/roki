@@ -1,3 +1,4 @@
+2026.12.24. Fixed the expected result for touching boxes in assert_colchk_boxes to follow the criterion of collision checking of Zeo. [test]
 2026.12.24. Reflected renaming of ZM_MAX_ITER_NUM. [rk_chain_ik, test]
 2026.12.23. Loosened the tolerance of the componentwise test of rkChainIK. [test]
 2026.12.23. Added tests of the evaluation value and the number of iterations of rkChainIK. [test]

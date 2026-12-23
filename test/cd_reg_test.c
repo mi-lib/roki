@@ -136,7 +136,7 @@ int main(void)
   assert_chain_reg_fixed();
   assert_colchk_motion();
   assert_colchk_boxes( 0.2, false );
-  assert_colchk_boxes( 0.1, true );
+  assert_colchk_boxes( 0.1, false ); /* touching boxes are not in collision */
   assert_colchk_boxes( 0.05, true );
   assert_chain_reg_pose( RK_CD_CELL_MOVE );
   assert_chain_reg_pose( RK_CD_CELL_STAT );
