@@ -314,14 +314,16 @@ __ROKI_EXPORT zMat3D *rkLinkWldInertia(const rkLink *link, zMat3D *inertia);
  * rkLinkJointTestDis() tests if the given displacement \a testval is in the movable range of a joint
  * \a joint, and correct it to \a val, if necessary.
  *
- * rkLinkSetJointDis() sets the joint displacement of \a link for \a val. It automatically adjusts
+ * rkLinkJointSetDis() sets the joint displacement of \a link for \a val. It automatically adjusts
  * components of \a val to be in the movable range.
  *
- * rkLinkSetJointDisCNT() continuously updates the joint displacement of \a link to \a val over the
+ * rkLinkJointSetDisCNT() continuously updates the joint displacement of \a link to \a val over the
  * time step \a dt, and then, calculates the velocity and acceleration approximately in accordance
  * with a simple differentiation.
+ * The velocity and acceleration are approximated by the first-order backward difference. They are not
+ * accurate, where the errors are proportional to \a dt.
  *
- * rkLinkGetJointDis() gets the joint displacement of \a link and puts it into \a val.
+ * rkLinkJointGetDis() gets the joint displacement of \a link and puts it into \a val.
  * \return
  * These functions return no value.
  */

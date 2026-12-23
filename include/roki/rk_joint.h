@@ -192,6 +192,8 @@ __ROKI_EXPORT rkJoint *rkJointCopyState(rkJoint *src, rkJoint *dst);
  *
  * rkJointSetDisCNT() continuously updates the joint displacement of a joint \a joint to \a val over a time
  * step \a dt, calculating joint velocity and acceleration in accordance with a simple differentiation.
+ * The velocity and acceleration are approximated by the first-order backward difference. They are not
+ * accurate, where the errors are proportional to \a dt.
  *
  * The size of the array \a val depends on the type of \a joint. Basically, it coincides with its degree
  * of freedom.

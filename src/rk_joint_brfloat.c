@@ -103,10 +103,10 @@ static void _rkJointBrFloatSetDisCNT(rkJoint *joint, double *val, double dt){
   /* update displacement */
   _rkJointBrFloatSetDis( joint, val );
   /* numerical differentiation */
-  zVec3DDif( &p_old, zVec6DLin(&_rks(joint)->dis), dt, zVec6DLin(&_rks(joint)->vel) );
+  zVec3DAveRate( &p_old, zVec6DLin(&_rks(joint)->dis), dt, zVec6DLin(&_rks(joint)->vel) );
   zMat3DError( &_rks(joint)->_att, &m_old, zVec6DAng(&_rks(joint)->vel) );
   zVec3DDivDRC( zVec6DAng(&_rks(joint)->vel), dt );
-  zVec6DDif( &v_old, &_rks(joint)->vel, dt, &_rks(joint)->acc );
+  zVec6DAveRate( &v_old, &_rks(joint)->vel, dt, &_rks(joint)->acc );
 }
 
 /* joint frame transfer function */

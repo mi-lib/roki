@@ -401,6 +401,8 @@ __ROKI_EXPORT bool rkChainLinkIsIncluded(rkChain *chain, rkLink *link);
  * rkChainLinkJointSetDisCNT() continuously updates the joint displacement of the \a i th link of
  * \a chain to \a val over the time step \a dt, and then, calculates the joint velocity and acceleration
  * approximately in accordance with a simple differentiation.
+ * The velocity and acceleration are approximated by the first-order backward difference. They are not
+ * accurate, where the errors are proportional to \a dt.
  *
  * rkChainLinkJointGetDis() gets the joint displacement of the \a i th link of \a chain, and puts it
  * into \a val.
@@ -432,6 +434,8 @@ __ROKI_EXPORT bool rkChainLinkIsIncluded(rkChain *chain, rkLink *link);
  * rkChainSetJointDisCNT() continuously updates joint displacements of \a chain specified by \a index
  * to \a val over the time step \a dt, and calculates the joint velocity and acceleration approximately
  * in accordance with a simple differentiation.
+ * The velocity and acceleration are approximated by the first-order backward difference. They are not
+ * accurate, where the errors are proportional to \a dt.
  *
  * rkChainSetJointVel() and rkChainSetJointAcc() set joint velocities and accelerations of a kinematic
  * chain \a chain specified by an index \a index for \a vel and \a acc, respectively. Components
@@ -633,6 +637,8 @@ __ROKI_EXPORT void rkChainNeutralize(rkChain *chain);
  * the time step \a dt, and then, computes the inverse dynamics in the graviational
  * field. All the joint velocities and accelerations of \a chain will be updated
  * in accordance with a simple numerical differentiation.
+ * The velocities and accelerations are approximated by the first-order backward
+ * difference. They are not accurate, where the errors are proportional to \a dt.
  * \return
  * rkChainUpdateID_G(), rkChainUpdateID(), rkChainUpdateID0G(), rkChainID_G(), rkChainID(),
  * rkChainID0G(), and rkChainFKCNT() do not return any values.

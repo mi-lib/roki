@@ -95,7 +95,7 @@ static void _rkJointSpherSetDisCNT(rkJoint *joint, double *val, double dt)
   /* numerical differentiation */
   zMat3DError( &_rks(joint)->_att, &m_old, &_rks(joint)->vel );
   zVec3DDivDRC( &_rks(joint)->vel, dt );
-  zVec3DDif( &v_old, &_rks(joint)->vel, dt, &_rks(joint)->acc );
+  zVec3DAveRate( &v_old, &_rks(joint)->vel, dt, &_rks(joint)->acc );
 }
 
 /* joint frame transformation */
