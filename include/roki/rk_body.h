@@ -31,8 +31,6 @@ ZDEF_STRUCT( __ROKI_CLASS_EXPORT, rkMP ){
   rkMP *merge(const rkMP &mp_sub);
   bool operator==(const rkMP &mp);
   rkMP &operator+=(const rkMP &mp_sub);
-  friend rkMP operator+(const rkMP &mp1, const rkMP &mp2);
-  friend rkMP operator*(const zFrame3D &f, const rkMP &src);
 #endif /* __cplusplus */
 };
 

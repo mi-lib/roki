@@ -1,3 +1,4 @@
+2026.12.23. Removed unnecessary friend declarations of operator+ and operator* from rkMP. [rk_body]
 2026.12.23. Replaced zVec3DDif and zVec6DDif in _rkJointSpherSetDisCNT, _rkJointFloatSetDisCNT, and _rkJointBrFloatSetDisCNT with zVec3DAveRate and zVec6DAveRate, respectively. [rk_joint_spher, rk_joint_float, rk_joint_brfloat]
 2026.12.17. Fixed rk_id to terminate each line of the output files by zVec3DValueNLFPrint and zVecValueNLFPrint. [app]
 2026.12.09. Replaced rkJacobiManip and rkJacobiManipDST with macros calling zMatRowVolume and zMatRowVolumeDST, respectively. Changed the arguments of rkJacobiManipDST. [rk_chain_jacobi]
