@@ -56,7 +56,7 @@
     where
      \a dis : a vector to store the solution of inverse kinematics
      \a tol : tolerance of error
-     \a iter : the maximum number of iterations (if 0, Z_MAX_ITER_NUM is applied).
+     \a iter : the maximum number of iterations (if 0, ZM_MAX_ITER_NUM is applied).
 
  * ***********************************************************/
 

@@ -633,7 +633,7 @@ void assert_ik_iteration(void)
   count_converged = rkChainIK( &chain, dis, zTOL, 0 );
   rkChainDestroy( &chain );
   zVecFree( dis );
-  zAssert( rkChainIK (number of iterations), count_unconverged == iter && count_converged > 0 && count_converged < Z_MAX_ITER_NUM );
+  zAssert( rkChainIK (number of iterations), count_unconverged == iter && count_converged > 0 && count_converged < ZM_MAX_ITER_NUM );
 }
 
 void assert_ik_puma(void)

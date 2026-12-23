@@ -588,7 +588,7 @@ static int _rkChainIK(rkChain *chain, zVec dis, zVec (* _get_joint_dis)(rkChain*
 
   if( !chain->_ik ) return -1;
   _get_joint_dis( chain, dis );
-  ZITERINIT( iter );
+  ZM_ITER_INIT( iter );
   rkChainZeroIKAcm( chain );
   terminator_prev = zListTail(&chain->_ik->cell_list);
   current_min_priority = rkIKCellPriority( terminator_prev );
