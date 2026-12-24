@@ -1,3 +1,4 @@
+2026.12.25. Modified _rkCDPairCellReg, _rkCDColChkGJK and rkCDColChkGJKOnly not to compute the pair of the closest points for acceleration. [rk_cd]
 2026.12.25. Added a test of rkCDColChkGJK and rkCDColChkGJKOnly for boxes with tiny gaps to cd_reg_test. [test]
 2026.12.25. Modified _rkCDPairCellReg, _rkCDColChkGJK and rkCDColChkGJKOnly to use the zero margin for collision checking of polyhedra in the same way with that of AABBs and OBBs. [rk_cd]
 2026.12.24. Fixed the expected result for touching boxes in assert_colchk_boxes to follow the criterion of collision checking of Zeo. [test]
