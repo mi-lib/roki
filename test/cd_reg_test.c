@@ -131,13 +131,62 @@ static void assert_colchk_motion(void)
   rkChainDestroy( &b );
 }
 
+/* check if rkCDColChkGJK and rkCDColChkGJKOnly give the same result for boxes facing each other with a
+ * tiny gap, which are located within a distance from the origin. */
+static void assert_colchk_gap(double distance)
+{
+  const double gap[] = { -1.0e-9, 0, 5.0e-13, 1.0e-9 };
+  const int n = 100;
+  rkChain a, b;
+  rkCD cd;
+  zVec3D pos, offset, aa;
+  zMat3D att;
+  int i, j;
+  bool result_gjk = true, result_gjk_only = true;
+
+  rkChainReadZTK( &a, "cd_fixed.ztk" );
+  rkChainReadZTK( &b, "cd_fixed.ztk" );
+  rkCDCreate( &cd );
+  rkCDChainReg( &cd, &a, RK_CD_CELL_MOVE );
+  rkCDChainReg( &cd, &b, RK_CD_CELL_MOVE );
+  for( i=0; i<n; i++ ){
+    zVec3DCreate( &pos, zRandF(-distance,distance), zRandF(-distance,distance), zRandF(-distance,distance) );
+    if( i % 2 == 0 ){
+      zMat3DIdent( &att );
+    } else{
+      zVec3DCreate( &aa, zRandF(-zPI,zPI), zRandF(-zPI,zPI), zRandF(-zPI,zPI) );
+      zMat3DFromAA( &att, &aa );
+    }
+    zFrame3DCreate( rkLinkOrgFrame(rkChainLink(&a,0)), &pos, &att );
+    rkChainUpdateFK( &a );
+    for( j=0; j<(int)( sizeof(gap)/sizeof(gap[0]) ); j++ ){
+      zVec3DCreate( &offset, zRandF(-0.05,0.05), zRandF(-0.05,0.05), 0.1 + gap[j] );
+      zXform3D( rkLinkOrgFrame(rkChainLink(&a,0)), &offset, rkLinkOrgPos(rkChainLink(&b,0)) );
+      zMat3DCopy( &att, rkLinkOrgAtt(rkChainLink(&b,0)) );
+      rkChainUpdateFK( &b );
+      if( rkCDColChkGJK( &cd ) != ( gap[j] < 0 ) ) result_gjk = false;
+      rkCDColChkGJKOnly( &cd );
+      if( zListHead(&cd.plist)->data.is_col != ( gap[j] < 0 ) ) result_gjk_only = false;
+    }
+  }
+  rkCDDestroy( &cd );
+  rkChainDestroy( &a );
+  rkChainDestroy( &b );
+  zAssert( rkCDColChkGJK (tiny gap), result_gjk );
+  zAssert( rkCDColChkGJKOnly (tiny gap), result_gjk_only );
+}
+
 int main(void)
 {
+  zRandInit();
   assert_chain_reg_fixed();
   assert_colchk_motion();
   assert_colchk_boxes( 0.2, false );
   assert_colchk_boxes( 0.1, false ); /* touching boxes are not in collision */
   assert_colchk_boxes( 0.05, true );
+  assert_colchk_gap( 0 );
+  assert_colchk_gap( 1 );
+  assert_colchk_gap( 100 );
   assert_chain_reg_pose( RK_CD_CELL_MOVE );
   assert_chain_reg_pose( RK_CD_CELL_STAT );
   return EXIT_SUCCESS;

@@ -186,7 +186,7 @@ static rkCD *_rkCDPairCellReg(rkCD *cd, rkCDCell *cell)
     if( cp->data.chain ==  cell->data.chain )
       if( zColChkAABox3D( &cp->data.aabb, &cell->data.aabb, 0 ) )
         if( zColChkBox3D( &cp->data.obb, &cell->data.obb, 0 ) )
-          if( zColChkPH3D( &cp->data.ph, &cell->data.ph, zTOL, &v1, &v2 ) )
+          if( zColChkPH3D( &cp->data.ph, &cell->data.ph, 0, &v1, &v2 ) )
             continue;
     if( !_rkCDPairReg( cd, cp, cell ) ) break;
   }
@@ -424,7 +424,7 @@ static bool _rkCDColChkGJK(rkCD *cd)
     if( cp->data.is_col ){
       rkCDCellUpdatePH( cp->data.cell[0] );
       rkCDCellUpdatePH( cp->data.cell[1] );
-      if( !zColChkPH3D( &cp->data.cell[0]->data.ph, &cp->data.cell[1]->data.ph, zTOL, &v1, &v2 ) )
+      if( !zColChkPH3D( &cp->data.cell[0]->data.ph, &cp->data.cell[1]->data.ph, 0, &v1, &v2 ) )
         cp->data.is_col = false;
       else{
         is_col = true;
@@ -461,7 +461,7 @@ void rkCDColChkGJKOnly(rkCD *cd)
   zListForEach( &cd->plist, cp ){
     rkCDCellUpdatePH( cp->data.cell[0] );
     rkCDCellUpdatePH( cp->data.cell[1] );
-    if( zColChkPH3D( &cp->data.cell[0]->data.ph, &cp->data.cell[1]->data.ph, zTOL, &v1, &v2 ) )
+    if( zColChkPH3D( &cp->data.cell[0]->data.ph, &cp->data.cell[1]->data.ph, 0, &v1, &v2 ) )
       cp->data.is_col = true;
   }
 }
