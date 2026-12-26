@@ -118,7 +118,7 @@ bool rcc_replace_link_shape(rkChain *chain)
     if( option[RCC_VERBOSE].flag ) eprintf( "associate link shape to %s.\n", rkChainLinkName(chain,i) );
     rkLinkShapePush( rkChainLink(chain,i), sp );
   }
-  zArrayMove( &shape_array, zMultiShape3DShapeArray( rkChainShape(chain) ) );
+  zArrayMoveTo( &shape_array, zMultiShape3DShapeArray( rkChainShape(chain) ) );
   return true;
 }
 

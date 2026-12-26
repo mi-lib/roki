@@ -304,10 +304,10 @@ __ROKI_EXPORT rkChain *rkChainClone(rkChain *org, rkChain *cln);
  *
  * rkChainCopyState() copies state of all links and position, velocity
  * and acceleration of the center of mass of a kinematic chain \a src
- * to that of another \a dst.
- * \return dst
+ * to that of another \a dest.
+ * \return dest
  */
-__ROKI_EXPORT rkChain *rkChainCopyState(rkChain *src, rkChain *dst);
+__ROKI_EXPORT rkChain *rkChainCopyState(rkChain *src, rkChain *dest);
 
 /*! \brief set and add external wrench or force applied to a link of a kinematic chain.
  *

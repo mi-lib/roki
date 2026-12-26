@@ -69,24 +69,44 @@ void create_body_rand(rkBody *body)
 
 void assert_body_combine(void)
 {
-  rkBody src[4], tmp[2], dst[3];
+  rkBody src[4], tmp[2], dest[3];
 
   create_body_rand( &src[0] );
   create_body_rand( &src[1] );
   create_body_rand( &src[2] );
   create_body_rand( &src[3] );
   // combined body 0
-  dst[0].combine( tmp[0].combine( src[0], src[2] ), tmp[1].combine( src[1], src[3] ) );
+  dest[0].combine( tmp[0].combine( src[0], src[2] ), tmp[1].combine( src[1], src[3] ) );
   // combined body 1
-  dst[1].combine( tmp[0].combine( src[0], src[1] ), tmp[1].combine( src[2], src[3] ) );
+  dest[1].combine( tmp[0].combine( src[0], src[1] ), tmp[1].combine( src[2], src[3] ) );
   // combined body 2
-  dst[2].init();
-  dst[2].merge( src[0] );
-  dst[2].merge( src[1] );
-  dst[2].merge( src[2] );
-  dst[2].merge( src[3] );
+  dest[2].init();
+  dest[2].merge( src[0] );
+  dest[2].merge( src[1] );
+  dest[2].merge( src[2] );
+  dest[2].merge( src[3] );
 
-  zAssert( C++::rkBody.combine & rkBody.merge, dst[0].mp == dst[1].mp && dst[0].mp == dst[2].mp );
+  zAssert( C++::rkBody.combine & rkBody.merge, dest[0].mp == dest[1].mp && dest[0].mp == dest[2].mp );
+}
+
+void assert_body_copy(void)
+{
+  rkBody src, dest;
+  rkMP mp;
+  zMultiShape3D ms_src, ms_dest;
+
+  create_body_rand( &src );
+  const rkMP mp_org = src.mp;
+  zAssert( C++::rkMP.copy, src.mp.copy( mp ) == &mp && mp == mp_org && src.mp == mp_org );
+
+  src.frame.pos.create( 1, 2, 3 );
+  bool result = &src.copyState( dest ) == &dest && dest.frame.pos.isEqual( zVec3D( 1, 2, 3 ) ) && src.frame.pos.isEqual( zVec3D( 1, 2, 3 ) );
+  dest.init();
+  result = result && &src.copyState( &dest ) == &dest && dest.frame.pos.isEqual( zVec3D( 1, 2, 3 ) );
+  zAssert( C++::rkBody.copyState, result );
+
+  rkBody cln;
+  zAssert( C++::rkBody.clone, &src.clone( &cln, &ms_src, &ms_dest ) == &cln && cln.mp == mp_org && src.mp == mp_org );
 }
 
 int main(int argc, char *argv[])
@@ -94,5 +114,6 @@ int main(int argc, char *argv[])
   zRandInit();
   assert_mp_combine_pointmass();
   assert_body_combine();
+  assert_body_copy();
   return 0;
 }

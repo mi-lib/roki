@@ -9,14 +9,14 @@
 
 static void _rkMotorSpecNoneInitPrp(rkMotorSpec *ms){}
 static void *_rkMotorSpecNoneAllocPrp(void){ return NULL; }
-static void _rkMotorSpecNoneCopyPrp(rkMotorSpec *src, rkMotorSpec *dst){}
+static void _rkMotorSpecNoneCopyPrp(rkMotorSpec *src, rkMotorSpec *dest){}
 
 static rkMotorSpec *_rkMotorSpecNoneFromZTK(rkMotorSpec *ms, ZTK *ztk){ return ms; }
 static void _rkMotorSpecNoneFPrintZTK(FILE *fp, const rkMotorSpec *ms){}
 
 static void _rkMotorNoneInitState(rkMotor *motor){}
 static void *_rkMotorNoneAllocState(void){ return NULL; }
-static void _rkMotorNoneCopyState(rkMotor *src, rkMotor *dst){}
+static void _rkMotorNoneCopyState(rkMotor *src, rkMotor *dest){}
 
 static void _rkMotorNoneSetInput(rkMotor *motor, double *val){}
 

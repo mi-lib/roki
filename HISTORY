@@ -1,3 +1,8 @@
+2026.12.26. Reflected renaming of zListMoveTo. [rk_cd]
+2026.12.26. Added tests of C++ methods rkMP::copy, rkBody::copyState and rkBody::clone to cpp_body_test. [test]
+2026.12.26. Renamed arguments and variables dst to dest. [rk_chain, rk_joint, rk_joint_fixed, rk_joint_float, rk_joint_plana, rk_joint_spher, rk_link, rk_motor, rk_motor_none, test]
+2026.12.26. Reflected renaming of zArrayMoveTo. [app]
+2026.12.26. Modified C++ methods rkMP::copy, rkBody::clone and rkBody::copyState to receive the destination. [rk_body]
 2026.12.25. Modified _rkCDPairCellReg, _rkCDColChkGJK and rkCDColChkGJKOnly not to compute the pair of the closest points for acceleration. [rk_cd]
 2026.12.25. Added a test of rkCDColChkGJK and rkCDColChkGJKOnly for boxes with tiny gaps to cd_reg_test. [test]
 2026.12.25. Modified _rkCDPairCellReg, _rkCDColChkGJK and rkCDColChkGJKOnly to use the zero margin for collision checking of polyhedra in the same way with that of AABBs and OBBs. [rk_cd]

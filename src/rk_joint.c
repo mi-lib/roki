@@ -68,19 +68,19 @@ rkJoint *rkJointClone(rkJoint *org, rkJoint *cln, rkMotorSpecArray *msarray_org,
 }
 
 /* copy joint state. */
-rkJoint *rkJointCopyState(rkJoint *src, rkJoint *dst)
+rkJoint *rkJointCopyState(rkJoint *src, rkJoint *dest)
 {
-  if( src->com != dst->com ) return NULL;
-  src->com->_copy_state( src, dst );
-  return dst;
+  if( src->com != dest->com ) return NULL;
+  src->com->_copy_state( src, dest );
+  return dest;
 }
 
 /* copy joint propety */
-rkJoint *rkJointCopyPrp(rkJoint *src, rkJoint *dst)
+rkJoint *rkJointCopyPrp(rkJoint *src, rkJoint *dest)
 {
-  if( src->com != dst->com ) return NULL;
-  src->com->_copy_prp( src, dst );
-  return dst;
+  if( src->com != dest->com ) return NULL;
+  src->com->_copy_prp( src, dest );
+  return dest;
 }
 
 /* increment motion rate due to joint rate. */

@@ -138,13 +138,13 @@ __BEGIN_DECLS
 
 #define RK_JOINT_COM_DEF_PRP_FUNC( name ) \
   static void *_rkJoint##name##AllocPrp(void){ return zAlloc( rkJoint##name##Prp, 1 ); } \
-  static void _rkJoint##name##CopyPrp(rkJoint *src, rkJoint *dst){ \
-    memcpy( dst->prp, src->prp, sizeof(rkJoint##name##Prp) ); }
+  static void _rkJoint##name##CopyPrp(rkJoint *src, rkJoint *dest){ \
+    memcpy( dest->prp, src->prp, sizeof(rkJoint##name##Prp) ); }
 
 #define RK_JOINT_COM_DEF_STATE_FUNC( name ) \
   static void *_rkJoint##name##AllocState(void){ return zAlloc( rkJoint##name##State, 1 ); } \
-  static void _rkJoint##name##CopyState(rkJoint *src, rkJoint *dst){ \
-    memcpy( dst->state, src->state, sizeof(rkJoint##name##State) ); }
+  static void _rkJoint##name##CopyState(rkJoint *src, rkJoint *dest){ \
+    memcpy( dest->state, src->state, sizeof(rkJoint##name##State) ); }
 
 #define rkJointIsActive(joint) (joint)->is_active
 #define rkJointDOF(joint)      (joint)->com->dof
@@ -174,8 +174,8 @@ __ROKI_EXPORT rkJoint *rkJointAssignByStr(rkJoint *joint, const char *str);
 __ROKI_EXPORT void rkJointDestroy(rkJoint *joint);
 
 __ROKI_EXPORT rkJoint *rkJointClone(rkJoint *org, rkJoint *cln, rkMotorSpecArray *msarray_org, rkMotorSpecArray *msarray_cln);
-__ROKI_EXPORT rkJoint *rkJointCopyPrp(rkJoint *src, rkJoint *dst);
-__ROKI_EXPORT rkJoint *rkJointCopyState(rkJoint *src, rkJoint *dst);
+__ROKI_EXPORT rkJoint *rkJointCopyPrp(rkJoint *src, rkJoint *dest);
+__ROKI_EXPORT rkJoint *rkJointCopyState(rkJoint *src, rkJoint *dest);
 
 /*! \brief set and get joint status.
  *

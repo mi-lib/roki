@@ -8,7 +8,7 @@
 
 static void _rkJointFixedInit(rkJoint *joint){}
 static void *_rkJointFixedAllocDummy(void){ return NULL; }
-static void _rkJoinFixedCopyDummy(rkJoint *src, rkJoint *dst){}
+static void _rkJoinFixedCopyDummy(rkJoint *src, rkJoint *dest){}
 
 /* test joint displacement (dummy) */
 

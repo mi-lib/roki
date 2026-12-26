@@ -546,7 +546,7 @@ static int _rkCDPairColChkVert(rkCD *cd, rkCDPair *cp)
         ret++;
     }
   zListDestroy( rkCDVert, &cp->data.vlist );
-  zListMove( &temp, &cp->data.vlist );
+  zListMoveTo( &temp, &cp->data.vlist );
   if( zListIsEmpty( &cp->data.vlist ) )
     cp->data.is_col = false;
   return ret;

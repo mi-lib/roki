@@ -66,16 +66,16 @@ rkChain *rkChainClone(rkChain *org, rkChain *cln)
 }
 
 /* copy state of a kinematic chain. */
-rkChain *rkChainCopyState(rkChain *src, rkChain *dst)
+rkChain *rkChainCopyState(rkChain *src, rkChain *dest)
 {
   int i;
 
   for( i=0; i<rkChainLinkNum(src); i++ )
-    rkLinkCopyState( rkChainLink(src,i), rkChainLink(dst,i) );
-  zVec3DCopy( rkChainWldCOM(src), rkChainWldCOM(dst) );
-  zVec3DCopy( rkChainCOMVel(src), rkChainCOMVel(dst) );
-  zVec3DCopy( rkChainCOMAcc(src), rkChainCOMAcc(dst) );
-  return dst;
+    rkLinkCopyState( rkChainLink(src,i), rkChainLink(dest,i) );
+  zVec3DCopy( rkChainWldCOM(src), rkChainWldCOM(dest) );
+  zVec3DCopy( rkChainCOMVel(src), rkChainCOMVel(dest) );
+  zVec3DCopy( rkChainCOMAcc(src), rkChainCOMAcc(dest) );
+  return dest;
 }
 
 /* count the total number of joint of a kinematic chain. */

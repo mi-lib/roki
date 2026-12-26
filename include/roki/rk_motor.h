@@ -137,11 +137,11 @@ __BEGIN_DECLS
 
 #define RK_MOTOR_COM_DEF_ALLOC_COPY_FUNC( name ) \
   static void *_rkMotorSpec##name##AllocPrp(void){ return zAlloc( rkMotor##name##Prp, 1 ); } \
-  static void _rkMotorSpec##name##CopyPrp(rkMotorSpec *src, rkMotorSpec *dst){ \
-    memcpy( dst->prp, src->prp, sizeof(rkMotor##name##Prp) ); } \
+  static void _rkMotorSpec##name##CopyPrp(rkMotorSpec *src, rkMotorSpec *dest){ \
+    memcpy( dest->prp, src->prp, sizeof(rkMotor##name##Prp) ); } \
   static void *_rkMotor##name##AllocState(void){ return zAlloc( rkMotor##name##State, 1 ); } \
-  static void _rkMotor##name##CopyState(rkMotor *src, rkMotor *dst){ \
-    memcpy( dst->state, src->state, sizeof(rkMotor##name##State) ); }
+  static void _rkMotor##name##CopyState(rkMotor *src, rkMotor *dest){ \
+    memcpy( dest->state, src->state, sizeof(rkMotor##name##State) ); }
 
 #define rkMotorName(motor) zName( (motor)->spec )
 #define rkMotorDOF(motor)  rkMotorSpecDOF( (motor)->spec )

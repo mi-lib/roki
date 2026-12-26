@@ -193,7 +193,7 @@ void create_body_rand(rkBody *body)
 
 void assert_body_combine(void)
 {
-  rkBody src[4], tmp[2], dst[3];
+  rkBody src[4], tmp[2], dest[3];
 
   create_body_rand( &src[0] );
   create_body_rand( &src[1] );
@@ -202,21 +202,21 @@ void assert_body_combine(void)
   /* combined body 0 */
   rkBodyCombine( &src[0], &src[2], ZFRAME3DIDENT, &tmp[0] );
   rkBodyCombine( &src[1], &src[3], ZFRAME3DIDENT, &tmp[1] );
-  rkBodyCombine( &tmp[0], &tmp[1], ZFRAME3DIDENT, &dst[0] );
+  rkBodyCombine( &tmp[0], &tmp[1], ZFRAME3DIDENT, &dest[0] );
   /* combined body 1 */
   rkBodyCombine( &src[0], &src[1], ZFRAME3DIDENT, &tmp[0] );
   rkBodyCombine( &src[2], &src[3], ZFRAME3DIDENT, &tmp[1] );
-  rkBodyCombine( &tmp[0], &tmp[1], ZFRAME3DIDENT, &dst[1] );
+  rkBodyCombine( &tmp[0], &tmp[1], ZFRAME3DIDENT, &dest[1] );
   /* combined body 2 */
-  rkBodyInit( &dst[2] );
-  rkBodyMerge( &dst[2], &src[0] );
-  rkBodyMerge( &dst[2], &src[1] );
-  rkBodyMerge( &dst[2], &src[2] );
-  rkBodyMerge( &dst[2], &src[3] );
+  rkBodyInit( &dest[2] );
+  rkBodyMerge( &dest[2], &src[0] );
+  rkBodyMerge( &dest[2], &src[1] );
+  rkBodyMerge( &dest[2], &src[2] );
+  rkBodyMerge( &dest[2], &src[3] );
 
   zAssert( rkBodyCombine & rkBodyMerge,
-    rkMPEqual( rkBodyMP(&dst[0]), rkBodyMP(&dst[1]) ) &&
-    rkMPEqual( rkBodyMP(&dst[0]), rkBodyMP(&dst[2]) ) );
+    rkMPEqual( rkBodyMP(&dest[0]), rkBodyMP(&dest[1]) ) &&
+    rkMPEqual( rkBodyMP(&dest[0]), rkBodyMP(&dest[2]) ) );
 }
 
 void assert_body_contig_vert(void)

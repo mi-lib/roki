@@ -60,13 +60,13 @@ rkLink *rkLinkClone(rkLink *org, rkLink *cln, zMultiShape3D *shape_org, zMultiSh
 }
 
 /* copy state of a link. */
-rkLink *rkLinkCopyState(rkLink *src, rkLink *dst)
+rkLink *rkLinkCopyState(rkLink *src, rkLink *dest)
 {
-  rkJointCopyState( rkLinkJoint(src), rkLinkJoint(dst) );
-  rkBodyCopyState( rkLinkBody(src), rkLinkBody(dst) );
-  zFrame3DCopy( rkLinkAdjFrame(src), rkLinkAdjFrame(dst) );
-  zVec6DCopy( rkLinkJointWrench(src), rkLinkJointWrench(dst) );
-  return dst;
+  rkJointCopyState( rkLinkJoint(src), rkLinkJoint(dest) );
+  rkBodyCopyState( rkLinkBody(src), rkLinkBody(dest) );
+  zFrame3DCopy( rkLinkAdjFrame(src), rkLinkAdjFrame(dest) );
+  zVec6DCopy( rkLinkJointWrench(src), rkLinkJointWrench(dest) );
+  return dest;
 }
 
 /* add a sibling link. */

@@ -11,7 +11,7 @@
 static void _rkJointSpherInit(rkJoint *joint){}
 
 static void *_rkJointSpherAllocPrp(void){ return NULL; }
-static void _rkJointSpherCopyPrp(rkJoint *src, rkJoint *dst){}
+static void _rkJointSpherCopyPrp(rkJoint *src, rkJoint *dest){}
 
 RK_JOINT_COM_DEF_STATE_FUNC( Spher )
 

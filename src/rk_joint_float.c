@@ -11,7 +11,7 @@
 static void _rkJointFloatInit(rkJoint *joint){}
 
 static void *_rkJointFloatAllocPrp(void){ return NULL; }
-static void _rkJointFloatCopyPrp(rkJoint *src, rkJoint *dst){}
+static void _rkJointFloatCopyPrp(rkJoint *src, rkJoint *dest){}
 
 RK_JOINT_COM_DEF_STATE_FUNC( Float )
 

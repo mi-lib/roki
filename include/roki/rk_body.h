@@ -26,7 +26,7 @@ ZDEF_STRUCT( __ROKI_CLASS_EXPORT, rkMP ){
   rkMP *zero();
   rkMP *create(double _mass, const zVec3D *_com, const zMat3D *_inertia);
   rkMP *create(double _mass, const zVec3D &_com, const zMat3D &_inertia);
-  rkMP *copy(const rkMP &src);
+  rkMP *copy(rkMP &dest) const;
   rkMP *combine(const rkMP &mp1, const rkMP &mp2);
   rkMP *merge(const rkMP &mp_sub);
   bool operator==(const rkMP &mp);
@@ -164,7 +164,7 @@ inline rkMP::rkMP(double _mass, const zVec3D &_com, const zMat3D &_inertia){ rkM
 inline rkMP *rkMP::zero(){ rkMPZero( this ); return this; }
 inline rkMP *rkMP::create(double _mass, const zVec3D *_com, const zMat3D *_inertia){ rkMPCreate( this, _mass, _com, _inertia ); return this; }
 inline rkMP *rkMP::create(double _mass, const zVec3D &_com, const zMat3D &_inertia){ rkMPCreate( this, _mass, &_com, &_inertia ); return this; }
-inline rkMP *rkMP::copy(const rkMP &src){ rkMPCopy( &src, this ); return this; }
+inline rkMP *rkMP::copy(rkMP &dest) const { rkMPCopy( this, &dest ); return &dest; }
 inline rkMP *rkMP::combine(const rkMP &mp1, const rkMP &mp2){ return rkMPCombine( &mp1, &mp2, this ); }
 inline rkMP *rkMP::merge(const rkMP &mp_sub){ return rkMPMerge( this, &mp_sub ); }
 inline bool rkMP::operator==(const rkMP &mp){ return rkMPEqual( this, &mp ); }
@@ -202,10 +202,10 @@ ZDEF_STRUCT( __ROKI_CLASS_EXPORT, rkBody ){
   zMat3D &setAtt(zEP &ep);
   rkBody &init();
   void destroy();
-  rkBody &clone(const rkBody *src, const zMultiShape3D *so, const zMultiShape3D *sc);
+  rkBody &clone(rkBody *dest, const zMultiShape3D *so, const zMultiShape3D *sc) const;
   void zeroRate();
-  rkBody &copyState(const rkBody *src);
-  rkBody &copyState(const rkBody &src);
+  rkBody &copyState(rkBody *dest) const;
+  rkBody &copyState(rkBody &dest) const;
   rkBody &combine(const rkBody &body1, const rkBody &body2, zFrame3D *frame);
   rkBody &combine(const rkBody &body1, const rkBody &body2, zFrame3D &frame);
   rkBody &merge(const rkBody &subbody);
@@ -470,10 +470,10 @@ inline zMat3D &rkBody::setAtt(zVec3D &aa){ return this->frame.att.createFromAA( 
 inline zMat3D &rkBody::setAtt(zEP &ep){ return ep.toMat3D( this->frame.att ); }
 inline rkBody &rkBody::init(){ rkBodyInit( this ); return *this; }
 inline void rkBody::destroy(){ rkBodyDestroy( this ); }
-inline rkBody &rkBody::clone(const rkBody *src, const zMultiShape3D *so, const zMultiShape3D *sc){ return *rkBodyClone( src, this, so, sc ); }
+inline rkBody &rkBody::clone(rkBody *dest, const zMultiShape3D *so, const zMultiShape3D *sc) const { return *rkBodyClone( this, dest, so, sc ); }
 inline void rkBody::zeroRate(){ rkBodyZeroRate( this ); }
-inline rkBody &rkBody::copyState(const rkBody *src){ return *rkBodyCopyState( src, this ); }
-inline rkBody &rkBody::copyState(const rkBody &src){ return *rkBodyCopyState( &src, this ); }
+inline rkBody &rkBody::copyState(rkBody *dest) const { return *rkBodyCopyState( this, dest ); }
+inline rkBody &rkBody::copyState(rkBody &dest) const { return *rkBodyCopyState( this, &dest ); }
 inline rkBody &rkBody::combine(const rkBody &body1, const rkBody &body2, zFrame3D *frame=ZFRAME3DIDENT){ return *rkBodyCombine( &body1, &body2, frame, this ); }
 inline rkBody &rkBody::combine(const rkBody &body1, const rkBody &body2, zFrame3D &frame){ return *rkBodyCombine( &body1, &body2, &frame, this ); }
 inline rkBody &rkBody::merge(const rkBody &subbody){ return *rkBodyMerge( this, &subbody ); }
