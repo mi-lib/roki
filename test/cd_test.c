@@ -67,8 +67,8 @@ static bool check_vert(rkCDVert *v, zFrame3D *frame, double vx, double vy, doubl
          zVec3DEqual( &v->data.norm, &norm_expected );
 }
 
-/* check the list of vertices of the pair of the cubes. */
-static bool check_vlist(rkCD *cd, rkChain *cube0, zFrame3D *frame, bool *axis_ok)
+/* check the list of vertices of the pair of the cubes, where the second one is offset by z along z-axis. */
+static bool check_vlist(rkCD *cd, rkChain *cube0, zFrame3D *frame, double z, bool *axis_ok)
 {
   rkCDPair *cp;
   rkCDVert *v;
@@ -78,10 +78,10 @@ static bool check_vlist(rkCD *cd, rkChain *cube0, zFrame3D *frame, bool *axis_ok
   if( !cp->data.is_col || cd->colnum != 2 || zListSize(&cp->data.vlist) != 2 ) return false;
   zListForEach( &cp->data.vlist, v ){
     if( v->data.cell->data.chain == cube0 ){
-      if( !check_vert( v, frame, 1, 1, 1, VERT_OFFSET_Z, -1 ) ) return false;
+      if( !check_vert( v, frame, 1, 1, 1, z, -1 ) ) return false;
       found[0] = true;
     } else{
-      if( !check_vert( v, frame, VERT_OFFSET_X, VERT_OFFSET_Y, VERT_OFFSET_Z, 1, 1 ) ) return false;
+      if( !check_vert( v, frame, VERT_OFFSET_X, VERT_OFFSET_Y, z, 1, 1 ) ) return false;
       found[1] = true;
     }
     if( !check_axis( v->data.axis, &v->data.norm ) ) *axis_ok = false;
@@ -105,31 +105,79 @@ void assert_colchk_vert(void)
   rkChainReadZTK( &cube0, "cd_cube.ztk" );
   rkChainReadZTK( &cube1, "cd_cube.ztk" );
   rkCDCreate( &cd );
-  rkCDChainReg( &cd, &cube0, RK_CD_CELL_MOVE );
-  rkCDChainReg( &cd, &cube1, RK_CD_CELL_MOVE );
+  rkCDRegisterChain( &cd, &cube0, RK_CD_CELL_MOVE );
+  rkCDRegisterChain( &cd, &cube1, RK_CD_CELL_MOVE );
   for( i=0; i<N; i++ ){
     /* vertices newly registered */
     random_frame( &frame );
     set_cubes_vert( &cube0, &cube1, &frame, 3 );
-    rkCDColChkVert( &cd );
+    rkCDColChkVert( &cd, 0 );
     set_cubes_vert( &cube0, &cube1, &frame, 0 );
-    rkCDColChkVert( &cd );
-    if( !check_vlist( &cd, &cube0, &frame, &axis_ok ) ) result[0] = false;
+    rkCDColChkVert( &cd, 0 );
+    if( !check_vlist( &cd, &cube0, &frame, VERT_OFFSET_Z, &axis_ok ) ) result[0] = false;
     /* vertices inherited from the previous step, where the cubes are moved together */
     random_frame( &frame );
     set_cubes_vert( &cube0, &cube1, &frame, 0 );
-    rkCDColChkVert( &cd );
-    if( !check_vlist( &cd, &cube0, &frame, &axis_ok ) ) result[1] = false;
+    rkCDColChkVert( &cd, 0 );
+    if( !check_vlist( &cd, &cube0, &frame, VERT_OFFSET_Z, &axis_ok ) ) result[1] = false;
     if( !axis_ok ) result[2] = false;
     /* cubes apart from each other */
     set_cubes_vert( &cube0, &cube1, &frame, 3 );
-    rkCDColChkVert( &cd );
+    rkCDColChkVert( &cd, 0 );
     if( !pair_is_apart( &cd ) || !zListIsEmpty( &head_pair(&cd)->data.vlist ) ) result[3] = false;
   }
   zAssert( rkCDColChkVert (vertices newly registered), result[0] );
   zAssert( rkCDColChkVert (vertices inherited from the previous step), result[1] );
   zAssert( rkCDColChkVert (contact axes of vertices), result[2] );
   zAssert( rkCDColChkVert (shapes apart from each other), result[3] );
+  rkCDDestroy( &cd );
+  rkChainDestroy( &cube0 );
+  rkChainDestroy( &cube1 );
+}
+
+/* vertex-based collision check with a margin of the two unit cubes. If the second one is offset by
+ * 1+gap along z-axis, the vertex (1,1,1) of the first cube and (0.5,0.6,1+gap) of the second one are
+ * outside of the other cubes by gap, or penetrate them by -gap if gap is negative. */
+void assert_colchk_vert_margin(void)
+{
+  rkChain cube0, cube1;
+  rkCD cd;
+  zFrame3D frame;
+  const double gap = 0.01;
+  int i;
+  bool result[5] = { true, true, true, true, true }, axis_ok = true;
+
+  rkChainReadZTK( &cube0, "cd_cube.ztk" );
+  rkChainReadZTK( &cube1, "cd_cube.ztk" );
+  rkCDCreate( &cd );
+  rkCDRegisterChain( &cd, &cube0, RK_CD_CELL_MOVE );
+  rkCDRegisterChain( &cd, &cube1, RK_CD_CELL_MOVE );
+  for( i=0; i<N; i++ ){
+    /* vertices outside of the other cubes by more than the margin */
+    random_frame( &frame );
+    set_pair( &cube0, &cube1, &frame, VERT_OFFSET_X, VERT_OFFSET_Y, 1 + gap );
+    rkCDColChkVert( &cd, 0.9 * gap );
+    if( !pair_is_apart( &cd ) || !zListIsEmpty( &head_pair(&cd)->data.vlist ) ) result[0] = false;
+    /* vertices outside of the other cubes by less than the margin */
+    rkCDColChkVert( &cd, 1.1 * gap );
+    if( !check_vlist( &cd, &cube0, &frame, 1 + gap, &axis_ok ) ) result[1] = false;
+    /* vertices newly registered inside of the other cubes with a positive margin */
+    rkCDColChkVert( &cd, 0 );
+    set_pair( &cube0, &cube1, &frame, VERT_OFFSET_X, VERT_OFFSET_Y, 1 - gap );
+    rkCDColChkVert( &cd, 1.1 * gap );
+    if( !check_vlist( &cd, &cube0, &frame, 1 - gap, &axis_ok ) ) result[2] = false;
+    /* vertices that penetrate the other cubes by more than the allowance */
+    rkCDColChkVert( &cd, -0.9 * gap );
+    if( !check_vlist( &cd, &cube0, &frame, 1 - gap, &axis_ok ) ) result[3] = false;
+    /* vertices that penetrate the other cubes by less than the allowance */
+    rkCDColChkVert( &cd, -1.1 * gap );
+    if( !pair_is_apart( &cd ) || !zListIsEmpty( &head_pair(&cd)->data.vlist ) ) result[4] = false;
+  }
+  zAssert( rkCDColChkVert (positive margin: vertices outside beyond the margin), result[0] );
+  zAssert( rkCDColChkVert (positive margin: vertices outside within the margin), result[1] && axis_ok );
+  zAssert( rkCDColChkVert (positive margin: vertices inside), result[2] && axis_ok );
+  zAssert( rkCDColChkVert (negative margin: vertices beyond the allowance), result[3] && axis_ok );
+  zAssert( rkCDColChkVert (negative margin: vertices within the allowance), result[4] );
   rkCDDestroy( &cd );
   rkChainDestroy( &cube0 );
   rkChainDestroy( &cube1 );
@@ -172,12 +220,12 @@ static bool check_colvol_pair(const char *file0, const char *file1, int n, doubl
   rkChainReadZTK( &chain0, file0 );
   rkChainReadZTK( &chain1, file1 );
   rkCDCreate( &cd );
-  rkCDChainReg( &cd, &chain0, RK_CD_CELL_MOVE );
-  rkCDChainReg( &cd, &chain1, RK_CD_CELL_MOVE );
+  rkCDRegisterChain( &cd, &chain0, RK_CD_CELL_MOVE );
+  rkCDRegisterChain( &cd, &chain1, RK_CD_CELL_MOVE );
   for( i=0; i<n; i++ ){
     random_frame( &frame );
     set_pair( &chain0, &chain1, &frame, x, y, z );
-    if( check_gjk && !rkCDColChkGJK( &cd ) ) ret = false; /* the convex hulls collide with each other */
+    if( check_gjk && !rkCDColChkGJK( &cd, 0 ) ) ret = false; /* the convex hulls collide with each other */
     rkCDColVolCC3D( &cd );
     if( vol > 0 ){
       if( !check_colvol( &cd, &frame, vol, cx, cy, cz, nx, ny, nz ) ) ret = false;
@@ -229,8 +277,8 @@ void assert_colvol_cc3d_vert(void)
   rkChainReadZTK( &cube0, "cd_cube.ztk" );
   rkChainReadZTK( &cube1, "cd_cube.ztk" );
   rkCDCreate( &cd );
-  rkCDChainReg( &cd, &cube0, RK_CD_CELL_MOVE );
-  rkCDChainReg( &cd, &cube1, RK_CD_CELL_MOVE );
+  rkCDRegisterChain( &cd, &cube0, RK_CD_CELL_MOVE );
+  rkCDRegisterChain( &cd, &cube1, RK_CD_CELL_MOVE );
   for( i=0; i<N; i++ ){
     random_frame( &frame );
     /* a pair without contact information: vertices */
@@ -239,14 +287,14 @@ void assert_colvol_cc3d_vert(void)
     rkCDColVolCC3DVert( &cd );
     set_cubes_vert( &cube0, &cube1, &frame, 0 );
     rkCDColVolCC3DVert( &cd );
-    if( !check_vlist( &cd, &cube0, &frame, &axis_ok ) ) result[0] = false;
+    if( !check_vlist( &cd, &cube0, &frame, VERT_OFFSET_Z, &axis_ok ) ) result[0] = false;
     /* an elastic contact: vertices */
     head_pair(&cd)->data.ci = &ci_elastic;
     set_cubes_vert( &cube0, &cube1, &frame, 3 );
     rkCDColVolCC3DVert( &cd );
     set_cubes_vert( &cube0, &cube1, &frame, 0 );
     rkCDColVolCC3DVert( &cd );
-    if( !check_vlist( &cd, &cube0, &frame, &axis_ok ) ) result[1] = false;
+    if( !check_vlist( &cd, &cube0, &frame, VERT_OFFSET_Z, &axis_ok ) ) result[1] = false;
     /* a rigid contact: collision volume [0.5,1]x[0.6,1]x[0.7,1] */
     head_pair(&cd)->data.ci = &ci_rigid;
     rkCDColVolCC3DVert( &cd );
@@ -266,6 +314,7 @@ int main(void)
 {
   zRandInit();
   assert_colchk_vert();
+  assert_colchk_vert_margin();
   assert_colvol_cc3d();
   assert_colvol_cc3d_vert();
   return 0;

@@ -1,3 +1,7 @@
+2026.12.26. Added tests of rkCDColChkVert with positive and negative margins to cd_test, and those of rkCDColChkAABB, rkCDColChkOBB, rkCDColChkGJK and rkCDColChkGJKOnly with margins to cd_reg_test. [test]
+2026.12.26. Modified _rkCDVertNorm to direct the normal vector at a vertex outward from the opponent shape even when the vertex is outside of the shape. [rk_cd]
+2026.12.26. Added an argument margin to rkCDColChkAABB, rkCDColChkOBB, rkCDColChkGJK, rkCDColChkVert and rkCDColChkGJKOnly. [rk_cd, example, test]
+2026.12.26. Renamed rkCDCellReg, rkCDPairReg, rkCDPairUnreg, rkCDPairChainUnreg, rkCDChainReg and rkCDChainUnreg to rkCDRegisterCell, rkCDRegisterPair, rkCDUnregisterPair, rkCDUnregisterPairChain, rkCDRegisterChain and rkCDUnregisterChain, and internal functions _rkCDPairReg, _rkCDPairCellReg, _rkCDChainReg and _rkCDVertReg to _rkCDRegisterPair, _rkCDRegisterPairCell, _rkCDRegisterChain and _rkCDRegisterVert, respectively. [rk_cd, example, test]
 2026.12.26. Reflected renaming of zListMoveTo. [rk_cd]
 2026.12.26. Added tests of C++ methods rkMP::copy, rkBody::copyState and rkBody::clone to cpp_body_test. [test]
 2026.12.26. Renamed arguments and variables dst to dest. [rk_chain, rk_joint, rk_joint_fixed, rk_joint_float, rk_joint_plana, rk_joint_spher, rk_link, rk_motor, rk_motor_none, test]

@@ -138,14 +138,14 @@ int main(int argc, char *argv[])
 
   /* collision detector */
   rkCDCreate( &cd );
-  rkCDChainReg( &cd, &puma, RK_CD_CELL_MOVE );
-  rkCDChainReg( &cd, &box, RK_CD_CELL_MOVE );
-  rkCDPairChainUnreg( &cd, &puma ); /* self-collision of PUMA is not checked */
+  rkCDRegisterChain( &cd, &puma, RK_CD_CELL_MOVE );
+  rkCDRegisterChain( &cd, &box, RK_CD_CELL_MOVE );
+  rkCDUnregisterPairChain( &cd, &puma ); /* self-collision of PUMA is not checked */
 
   /* each stage of the collision check (just for illustration) */
-  rkCDColChkAABB( &cd ); print_col_pair( &cd, "AABB" );
-  rkCDColChkOBB( &cd );  print_col_pair( &cd, "AABB->OBB" );
-  rkCDColChkGJK( &cd );  print_col_pair( &cd, "AABB->OBB->GJK" );
+  rkCDColChkAABB( &cd, 0 ); print_col_pair( &cd, "AABB" );
+  rkCDColChkOBB( &cd, 0 );  print_col_pair( &cd, "AABB->OBB" );
+  rkCDColChkGJK( &cd, 0 );  print_col_pair( &cd, "AABB->OBB->GJK" );
   /* collision volume: AABB->OBB->GJK->3D cell complex */
   rkCDColVolCC3D( &cd ); print_col_pair( &cd, "AABB->OBB->GJK->CC3D" );
   zListForEach( &cd.plist, cp ){

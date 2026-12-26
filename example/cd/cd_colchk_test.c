@@ -105,12 +105,12 @@ int main(int argc, char *argv[])
 
   /* collision detector */
   rkCDCreate( &cd );
-  rkCDChainReg( &cd, &puma, RK_CD_CELL_MOVE );
-  rkCDChainReg( &cd, &box, RK_CD_CELL_MOVE );
-  rkCDPairChainUnreg( &cd, &puma ); /* self-collision of PUMA is not checked */
+  rkCDRegisterChain( &cd, &puma, RK_CD_CELL_MOVE );
+  rkCDRegisterChain( &cd, &box, RK_CD_CELL_MOVE );
+  rkCDUnregisterPairChain( &cd, &puma ); /* self-collision of PUMA is not checked */
 
   /* collision check: AABB->OBB->GJK */
-  if( rkCDColChkGJK( &cd ) ){
+  if( rkCDColChkGJK( &cd, 0 ) ){
     printf( "collision detected.\n" );
     zListForEach( &cd.plist, cp )
       if( cp->data.is_col )

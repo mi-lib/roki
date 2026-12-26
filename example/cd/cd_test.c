@@ -15,10 +15,10 @@ int main(int argc, char *argv[])
   }
 
   rkCDCreate( &cd );
-  rkCDChainReg( &cd, &chain, RK_CD_CELL_MOVE );
-  rkCDChainReg( &cd, &chain2, RK_CD_CELL_MOVE );
-  rkCDPairChainUnreg( &cd, &chain);
-  rkCDColChkVert( &cd );
+  rkCDRegisterChain( &cd, &chain, RK_CD_CELL_MOVE );
+  rkCDRegisterChain( &cd, &chain2, RK_CD_CELL_MOVE );
+  rkCDUnregisterPairChain( &cd, &chain);
+  rkCDColChkVert( &cd, 0 );
   rkCDPairPrint( &cd );
 
   rkChainDestroy( &chain );

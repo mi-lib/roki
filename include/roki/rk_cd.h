@@ -43,7 +43,7 @@ __BEGIN_DECLS
 
 /*! \brief register collision detection cell.
  */
-__ROKI_EXPORT rkCDCell *rkCDCellReg(rkCDCellList *clist, rkChain *chain, rkLink *link, zShape3D *shape, rkCDCellType type);
+__ROKI_EXPORT rkCDCell *rkCDRegisterCell(rkCDCellList *clist, rkChain *chain, rkLink *link, zShape3D *shape, rkCDCellType type);
 
 /*! \brief update the bounding box of a collision detection cell.
  */
@@ -131,30 +131,56 @@ __ROKI_EXPORT void rkCDSetDefaultFricType(rkCD *cd, rkContactFricType type);
 
 /*! \brief register a kinematic chain to a collision detector.
  *
- * rkCDChainReg() registers all shapes of a kinematic chain \a chain to a collision detector \a cd,
+ * rkCDRegisterChain() registers all shapes of a kinematic chain \a chain to a collision detector \a cd,
  * and registers pairs of them with those already registered.
  * In registering pairs, \a chain is temporarily set for the neutral posture, and a pair of shapes of
  * \a chain that are in collision at the posture is excluded from candidates of collision checking.
  * The posture of \a chain is restored after the registration.
  * \return
- * rkCDChainReg() returns a pointer \a cd if it succeeds. Otherwise, it returns the null pointer.
+ * rkCDRegisterChain() returns a pointer \a cd if it succeeds. Otherwise, it returns the null pointer.
  */
-__ROKI_EXPORT rkCD *rkCDChainReg(rkCD *cd, rkChain *chain, rkCDCellType type);
-__ROKI_EXPORT void rkCDChainUnreg(rkCD *cd, rkChain *chain);
+__ROKI_EXPORT rkCD *rkCDRegisterChain(rkCD *cd, rkChain *chain, rkCDCellType type);
+__ROKI_EXPORT void rkCDUnregisterChain(rkCD *cd, rkChain *chain);
 
-__ROKI_EXPORT rkCD *rkCDPairReg(rkCD *cd, rkLink *link1, rkLink *link2);
-__ROKI_EXPORT void rkCDPairUnreg(rkCD *cd, rkLink *link1, rkLink *link2);
-__ROKI_EXPORT void rkCDPairChainUnreg(rkCD *cd, rkChain *chain);
+__ROKI_EXPORT rkCD *rkCDRegisterPair(rkCD *cd, rkLink *link1, rkLink *link2);
+__ROKI_EXPORT void rkCDUnregisterPair(rkCD *cd, rkLink *link1, rkLink *link2);
+__ROKI_EXPORT void rkCDUnregisterPairChain(rkCD *cd, rkChain *chain);
 
 __ROKI_EXPORT void rkCDPairPrint(rkCD *cd);
 __ROKI_EXPORT void rkCDPairVertPrint(rkCD *cd);
 
-__ROKI_EXPORT bool rkCDColChkAABB(rkCD *cd);     /* AABB */
-__ROKI_EXPORT bool rkCDColChkOBB(rkCD *cd);      /* AABB->OBB */
-__ROKI_EXPORT bool rkCDColChkGJK(rkCD *cd);      /* AABB->OBB->GJK */
-__ROKI_EXPORT void rkCDColChkVert(rkCD *cd);     /* AABB->OBB->Vert(PH) */
+/*! \brief check collisions of all pairs registered in a collision detector.
+ *
+ * rkCDColChkAABB(), rkCDColChkOBB() and rkCDColChkGJK() check if each pair of shapes registered in a
+ * collision detector \a cd is in collision based on the axis-aligned bounding boxes, the oriented
+ * bounding boxes, and the convex hulls of the shapes, respectively. The latter ones check only the
+ * pairs that are in collision in the sense of the former ones.
+ * rkCDColChkGJKOnly() checks all pairs based on the convex hulls without using the bounding boxes.
+ *
+ * rkCDColChkVert() finds vertices of each shape of a pair that are inside of the other shape, and
+ * registers them to the pair. The normal vector at a vertex is directed outward from the other shape,
+ * no matter if the vertex is inside or outside of it. A vertex exactly on the surface of the other
+ * shape is not registered, since the normal vector is not determined.
+ *
+ * \a margin is a margin for the checking in length. Two shapes are regarded to be in collision if the
+ * signed distance between them is less than \a margin. Namely, two shapes apart from each other by less
+ * than \a margin are in collision if it is positive, and two shapes that penetrate each other by not
+ * more than -\a margin are not in collision if it is negative. Two shapes only touching each other are
+ * not in collision if it is zero.
+ * The same criterion is applied to the vertices in rkCDColChkVert().
+ *
+ * The result for each pair is stored in is_col of the pair.
+ * \return
+ * rkCDColChkAABB(), rkCDColChkOBB() and rkCDColChkGJK() return the true value if at least one pair is
+ * in collision. Otherwise, they return the false value.
+ * rkCDColChkGJKOnly() and rkCDColChkVert() return no value.
+ */
+__ROKI_EXPORT bool rkCDColChkAABB(rkCD *cd, double margin);    /* AABB */
+__ROKI_EXPORT bool rkCDColChkOBB(rkCD *cd, double margin);     /* AABB->OBB */
+__ROKI_EXPORT bool rkCDColChkGJK(rkCD *cd, double margin);     /* AABB->OBB->GJK */
+__ROKI_EXPORT void rkCDColChkVert(rkCD *cd, double margin);    /* AABB->OBB->Vert(PH) */
 
-__ROKI_EXPORT void rkCDColChkGJKOnly(rkCD *cd);  /* GJK */
+__ROKI_EXPORT void rkCDColChkGJKOnly(rkCD *cd, double margin); /* GJK */
 
 __ROKI_EXPORT void rkCDColVol(rkCD *cd);         /* AABB->OBB->GJK->MP */
 __ROKI_EXPORT void rkCDColVolDestroy(rkCD *cd);
