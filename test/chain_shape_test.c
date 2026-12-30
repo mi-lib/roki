@@ -183,10 +183,133 @@ static void assert_chain_shape_convex_decomp_irregular(void)
   zAssert( rkChainShapeConvexDecomp (chain without shapes), result2 );
 }
 
+/* chain_shape_fixed.ztk consists of the following links.
+ *  base (fixed): box
+ *  hand (float) without shapes
+ *   palm (fixed): lshape (red)
+ *    finger (fixed): box (blue)
+ *   thumb (revolute): cube without optical information, and box (blue)
+ *  free (float) without shapes
+ */
+#define HAND_VOLUME ( 17.0/3 )
+static bool check_hull(rkChain *chain, const char *linkname, double volume, const char *opticname)
+{
+  zShape3D *shape;
+  rkLink *link;
+
+  if( !( link = rkChainFindLink( chain, linkname ) ) || zListSize(rkLinkShapeList(link)) != 1 ) return false;
+  shape = zListHead(rkLinkShapeList(link))->data;
+  if( shape != zMultiShape3DFindShape( rkChainShape(chain), linkname ) ) return false;
+  if( shape->com != &zeo_shape3d_ph_com || !zPH3DIsConvex( zShape3DPH(shape) ) ) return false;
+  if( !zIsTol( zShape3DVolume(shape) - volume, TOL ) ) return false;
+  return zShape3DOptic(shape) == ( opticname ? zMultiShape3DFindOptic( rkChainShape(chain), opticname ) : NULL );
+}
+
+/* check if all vertices of a chain are inside of convex hulls of another. */
+static bool check_vert_inside(rkChain *org, rkChain *chain)
+{
+  zShape3DListCell *cp, *cp2;
+  zVec3D v;
+  int i, j, k;
+  bool inside;
+
+  for( i=0; i<rkChainLinkNum(org); i++ )
+    zListForEach( rkChainLinkShapeList(org,i), cp ){
+      zShape3DToPH( cp->data );
+      for( j=0; j<zShape3DVertNum(cp->data); j++ ){
+        zXform3D( rkChainLinkWldFrame(org,i), zShape3DVert(cp->data,j), &v );
+        for( inside=false, k=0; k<rkChainLinkNum(chain); k++ )
+          zListForEach( rkChainLinkShapeList(chain,k), cp2 ){
+            zVec3D tmp;
+            zXform3DInv( rkChainLinkWldFrame(chain,k), &v, &tmp );
+            if( zShape3DPointIsInside( cp2->data, &tmp, TOL ) ) inside = true;
+          }
+        if( !inside ) return false;
+      }
+    }
+  return true;
+}
+
+static void assert_chain_shape_convexify(void)
+{
+  rkChain org, chain, clone, chain_reread;
+  const char *filename = "chain_shape_convexify.ztk";
+  zVec dis;
+  bool result, result_file;
+
+  rkChainReadZTK( &org, "chain_shape_fixed.ztk" );
+  rkChainReadZTK( &chain, "chain_shape_fixed.ztk" );
+  /* the result does not depend on the posture */
+  dis = zVecAlloc( rkChainJointSize(&chain) );
+  zVecRandUniform( dis, -zPI, zPI );
+  rkChainFK( &org, dis );
+  rkChainFK( &chain, dis );
+  result = rkChainShapeConvexify( &chain );
+  zAssert( rkChainShapeConvexify, result && zMultiShape3DShapeNum(rkChainShape(&chain)) == 3 && check_reference( &chain ) && check_name( &chain ) );
+  zAssert( rkChainShapeConvexify (non-polyhedral shape), check_hull( &chain, "base", 1, NULL ) );
+  /* The convex hull of the L-shape is a pentagonal prism of base area 3.5 and height 1. That of the prism and
+   * the finger [0,1]x[0,1]x[1,2] on it has an additional part, whose section changes from the pentagon to the
+   * unit square, and the volume of which is ( 3.5 + 2 + 1 )/3, where 2 is the mixed area of them. */
+  zAssert( rkChainShapeConvexify (shapes of fixed links), check_hull( &chain, "hand", HAND_VOLUME, "red" ) );
+  zAssert( rkChainShapeConvexify (multiple shapes of a link), check_hull( &chain, "thumb", 2, "blue" ) );
+  zAssert( rkChainShapeConvexify (links without shapes),
+    zListIsEmpty( rkLinkShapeList(rkChainFindLink(&chain,"palm")) ) &&
+    zListIsEmpty( rkLinkShapeList(rkChainFindLink(&chain,"finger")) ) &&
+    zListIsEmpty( rkLinkShapeList(rkChainFindLink(&chain,"free")) ) );
+  zAssert( rkChainShapeConvexify (vertices), check_vert_inside( &org, &chain ) );
+
+  rkChainClone( &chain, &clone );
+  zAssert( rkChainShapeConvexify + rkChainClone, check_reference( &clone ) && check_hull( &clone, "hand", HAND_VOLUME, "red" ) );
+  rkChainWriteZTK( &chain, filename );
+  result_file = rkChainReadZTK( &chain_reread, filename ) &&
+    zMultiShape3DShapeNum(rkChainShape(&chain_reread)) == 3 && check_hull( &chain_reread, "hand", HAND_VOLUME, "red" );
+  remove( filename );
+  zAssert( rkChainShapeConvexify + rkChainWriteZTK + rkChainReadZTK, result_file );
+
+  zVecFree( dis );
+  rkChainDestroy( &org );
+  rkChainDestroy( &chain );
+  rkChainDestroy( &clone );
+  rkChainDestroy( &chain_reread );
+}
+
+/* chains that have no shape, and that have a shape degenerated onto a line */
+static void assert_chain_shape_convexify_irregular(void)
+{
+  rkChain chain;
+  zPH3D *ph;
+  zVec3D *vert0;
+  int i, num;
+  bool result1, result2;
+
+  rkChainInit( &chain );
+  result1 = rkChainShapeConvexify( &chain );
+  rkChainDestroy( &chain );
+
+  rkChainReadZTK( &chain, "chain_shape_fixed.ztk" );
+  num = zMultiShape3DShapeNum(rkChainShape(&chain));
+  zMultiShape3DToPH( rkChainShape(&chain) );
+  ph = zShape3DPH( zListHead(rkLinkShapeList(rkChainRoot(&chain)))->data );
+  for( i=0; i<zPH3DVertNum(ph); i++ )
+    zVec3DCreate( zPH3DVert(ph,i), i, 0, 0 );
+  vert0 = zPH3DVertBuf(ph);
+  zEchoOff();
+  result2 = !rkChainShapeConvexify( &chain ) &&
+            zMultiShape3DShapeNum(rkChainShape(&chain)) == num &&
+            zPH3DVertBuf( zShape3DPH(zListHead(rkLinkShapeList(rkChainRoot(&chain)))->data) ) == vert0 &&
+            zListSize(rkLinkShapeList(rkChainFindLink(&chain,"thumb"))) == 2 && check_reference( &chain );
+  zEchoOn();
+  rkChainDestroy( &chain );
+  zAssert( rkChainShapeConvexify (chain without shapes), result1 );
+  zAssert( rkChainShapeConvexify (degenerate shape), result2 );
+}
+
 int main(void)
 {
   zRandInit();
   assert_chain_shape_convex_decomp();
   assert_chain_shape_convex_decomp_irregular();
+  assert_chain_shape_convexify();
+  assert_chain_shape_convexify_irregular();
   return EXIT_SUCCESS;
 }

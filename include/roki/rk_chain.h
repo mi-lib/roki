@@ -141,6 +141,7 @@ ZDEF_STRUCT( __ROKI_CLASS_EXPORT, rkChain ){
 
   zSphere3D *getBoundingBall(zSphere3D *bb);
   bool convexDecompShape(double tol);
+  bool convexifyShape();
 
   rkChain *fromZTK(ZTK *ztk);
   void fprintZTK(FILE *fp);
@@ -894,6 +895,27 @@ __ROKI_EXPORT zSphere3D *rkChainBoundingBall(rkChain *chain, zSphere3D *bb);
  */
 __ROKI_EXPORT bool rkChainShapeConvexDecomp(rkChain *chain, double tol);
 
+/*! \brief replace shapes of each link of a kinematic chain with the convex hull of them.
+ *
+ * rkChainShapeConvexify() replaces all shapes of each link of a kinematic chain \a chain with one convex
+ * polyhedron, which is the convex hull of the vertices of them. Shapes other than polyhedra are converted to
+ * polyhedra in advance.
+ * Shapes of a link connected to its parent via a fixed joint are merged to the convex hull of the parent, so
+ * that the link has no shape as the result. The links and their mass properties are not modified.
+ * The convex hull is named after the link, and has the optical information that is found first in the original
+ * shapes, while it does not have any texture. Shapes that do not belong to any link are removed.
+ * \return
+ * rkChainShapeConvexify() returns the true value if it succeeds. If all vertices of a link are collinear, if a
+ * shape cannot be converted to a polyhedron, or if it fails to allocate memory, it returns the false value
+ * without modifying \a chain.
+ * \notes
+ * Pointers to the shapes of \a chain become invalid. Call this function before the shapes are referred to
+ * by others, for example, by rkCDRegisterChain().
+ * \sa
+ * rkChainShapeConvexDecomp
+ */
+__ROKI_EXPORT bool rkChainShapeConvexify(rkChain *chain);
+
 /* ZTK */
 
 #define ZTK_TAG_ROKI_CHAIN      "roki::chain"
@@ -1043,6 +1065,7 @@ inline bool rkChain::getInertiaMatBiasVec0G(zMat inertia, zVec bias){ return rkC
 
 inline zSphere3D *rkChain::getBoundingBall(zSphere3D *bb){ return rkChainBoundingBall( this, bb ); }
 inline bool rkChain::convexDecompShape(double tol = ZEO_CONVEX_DECOMP_TOL_DEFAULT){ return rkChainShapeConvexDecomp( this, tol ); }
+inline bool rkChain::convexifyShape(){ return rkChainShapeConvexify( this ); }
 
 inline rkChain *rkChain::fromZTK(ZTK *ztk){ return rkChainFromZTK( this, ztk ); }
 inline void rkChain::fprintZTK(FILE *fp){ rkChainFPrintZTK( fp, this ); }

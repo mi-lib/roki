@@ -1,3 +1,5 @@
+2026.12.30. Added tests of rkChainShapeConvexify to chain_shape_test. [test]
+2026.12.30. Added rkChainShapeConvexify to replace shapes of each link of a kinematic chain with the convex hull of them. [rk_chain]
 2026.12.30. Added chain_shape_test to test rkChainShapeConvexDecomp. [test]
 2026.12.30. Added rkChainShapeConvexDecomp to decompose non-convex polyhedra of a kinematic chain into convex polyhedra. [rk_chain]
 2026.12.30. Loosened the tolerance of the test of rkChainFD and rkChainID in chain_test to avoid failures due to rounding errors. [test]

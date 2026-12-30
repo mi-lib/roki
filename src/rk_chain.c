@@ -1150,6 +1150,103 @@ bool rkChainShapeConvexDecomp(rkChain *chain, double tol)
   return ret;
 }
 
+/* check if a link is fixed to its parent. */
+static bool _rkChainLinkIsFixedToParent(const rkLink *link)
+{
+  return rkLinkParent(link) && rkLinkJoint(link)->com == &rk_joint_fixed;
+}
+
+/* add vertices of a shape to a set of vertices with respect to a frame. */
+static bool _rkChainShapeAddVert(const zShape3D *shape, const zFrame3D *frame, zVec3DData *data)
+{
+  zShape3D ph;
+  zVec3D v;
+  int i;
+  bool ret = false;
+
+  zShape3DInit( &ph );
+  if( !zShape3DClone( shape, &ph, NULL ) || !zShape3DToPH( &ph ) ) goto TERMINATE;
+  for( i=0; i<zShape3DVertNum(&ph); i++ ){
+    zXform3D( frame, zShape3DVert(&ph,i), &v );
+    if( !zVec3DDataAdd( data, &v ) ) goto TERMINATE;
+  }
+  ret = true;
+ TERMINATE:
+  zShape3DDestroy( &ph );
+  return ret;
+}
+
+/* add vertices of all shapes of a link and its descendants fixed to it to a set of vertices with respect to
+ * a frame, and find the first optical information of the shapes. */
+static bool _rkChainLinkAddVert(const rkLink *link, const zFrame3D *frame, zVec3DData *data, zOpticalInfo **optic)
+{
+  zShape3DListCell *cp;
+  const rkLink *child;
+  zFrame3D child_frame;
+
+  zListForEachRew( rkLinkShapeList(link), cp ){ /* in the order that shapes were pushed */
+    if( !*optic ) *optic = zShape3DOptic(cp->data);
+    if( !_rkChainShapeAddVert( cp->data, frame, data ) ) return false;
+  }
+  for( child=rkLinkChild(link); child; child=rkLinkSibl(child) ){
+    if( !_rkChainLinkIsFixedToParent( child ) ) continue;
+    zFrame3DCascade( frame, rkLinkOrgFrame(child), &child_frame );
+    if( !_rkChainLinkAddVert( child, &child_frame, data, optic ) ) return false;
+  }
+  return true;
+}
+
+/* create the convex hull of all shapes of a link and its descendants fixed to it. The shape is left empty
+ * if they do not have any shapes. */
+static bool _rkChainLinkConvexify(const rkLink *link, zShape3D *shape)
+{
+  zVec3DData data;
+  zOpticalInfo *optic = NULL;
+  bool ret = false;
+
+  zVec3DDataInitList( &data );
+  if( !_rkChainLinkAddVert( link, ZFRAME3DIDENT, &data, &optic ) ) goto TERMINATE;
+  if( zVec3DDataSize(&data) > 0 ){
+    if( !zNameSet( shape, zName(link) ) ||
+        !( shape->body = ( shape->com = &zeo_shape3d_ph_com )->_alloc() ) ) goto TERMINATE;
+    if( !zVec3DDataConvexHull( &data, zShape3DPH(shape) ) ) goto TERMINATE;
+    zShape3DSetOptic( shape, optic );
+  }
+  ret = true;
+ TERMINATE:
+  zVec3DDataDestroy( &data );
+  return ret;
+}
+
+/* replace shapes of each link of a kinematic chain with the convex hull of them. */
+bool rkChainShapeConvexify(rkChain *chain)
+{
+  zShape3DArray array;
+  zShape3DList *list = NULL;
+  int i, num = 0;
+  bool ret = false;
+
+  if( !rkChainShape(chain) || rkChainLinkNum(chain) <= 0 ) return true;
+  zArrayInit( &array );
+  /* The original shapes are not modified until all the convex hulls and lists of them are created. */
+  if( !_rkChainShapeArrayAlloc( &array, rkChainLinkNum(chain) ) || !( list = _rkChainShapeListAlloc( chain ) ) ) goto TERMINATE;
+  for( i=0; i<rkChainLinkNum(chain); i++ ){
+    if( _rkChainLinkIsFixedToParent( rkChainLink(chain,i) ) ) continue;
+    if( !_rkChainLinkConvexify( rkChainLink(chain,i), zArrayElemNC(&array,num) ) ) goto TERMINATE;
+    if( !zArrayElemNC(&array,num)->body ) continue;
+    if( !zShape3DListPush( &list[i], zArrayElemNC(&array,num) ) ) goto TERMINATE;
+    num++;
+  }
+  zArraySetSize( &array, num );
+  _rkChainShapeReplace( chain, &array, list );
+  ret = true;
+
+ TERMINATE:
+  _rkChainShapeListFree( chain, list );
+  _rkChainShapeArrayDestroy( &array );
+  return ret;
+}
+
 /* ZTK */
 
 static void *_rkChainNameFromZTK(void *obj, int i, void *arg, ZTK *ztk){
