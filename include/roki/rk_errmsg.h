@@ -35,6 +35,7 @@
 #define RK_WARN_CHAIN_EMPTY             "empty chain specified"
 #define RK_WARN_CHAIN_SHAPE_ONLY        "create a floating link to assign shape(s)"
 #define RK_WARN_CHAIN_SHAPE_NOT_DECOMPOSED "%s: shape not decomposed into convex polyhedra, left as it is"
+#define RK_WARN_CHAIN_SHAPE_NOT_FILLED  "%s: shape not filled with spheres, replaced with the bounding ball"
 
 #define RK_WARN_IK_CONSTRAINT_ALREADY_REGISTERED "constraint '%s' already registered, replaced"
 #define RK_WARN_IK_CONSTRAINT_DUALLYDEFINED_LINK "duplicate specification of a link '%s'"
@@ -69,6 +70,7 @@
 
 #define RK_ERR_CHAIN_MISMATCH_MAT_VEC_SIZES "unmatched matrix/vector size with joint size"
 #define RK_ERR_CHAIN_UNKNOWN_FILETYPE   "cannot identify the file type of '%s'"
+#define RK_ERR_CHAIN_SHAPE_INVALID_FILLRATIO "%g: invalid ratio of volume to be filled with spheres"
 
 #define RK_ERR_IK_JOINT_UNREGISTERED    "joint not registered"
 #define RK_ERR_IK_CONSTRAINT_NOTFOUND   "constraint '%s' of the inverse kinematics not found"

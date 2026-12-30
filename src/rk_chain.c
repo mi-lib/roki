@@ -1018,8 +1018,9 @@ static void _rkChainShapeListFree(const rkChain *chain, zShape3DList *list)
   free( list );
 }
 
-/* replace shapes of a kinematic chain and the lists of shapes of all links. */
-static void _rkChainShapeReplace(rkChain *chain, zShape3DArray *array, zShape3DList *list)
+/* overwrite shapes of a kinematic chain and the lists of shapes of all links. The original shapes are
+ * destroyed, so that those to be kept have to be moved to the new array in advance. */
+static void _rkChainShapeOverwrite(rkChain *chain, zShape3DArray *array, zShape3DList *list)
 {
   int i;
 
@@ -1031,24 +1032,18 @@ static void _rkChainShapeReplace(rkChain *chain, zShape3DArray *array, zShape3DL
   zArrayMoveTo( array, zMultiShape3DShapeArray(rkChainShape(chain)) );
 }
 
-/* decompose a shape into convex polyhedra. The list is empty if the shape is to be left as it is. */
-static void _rkChainShapeConvexDecomp(const zShape3D *shape, double tol, zPH3DList *list)
-{
-  zListInit( list );
-  if( shape->com != &zeo_shape3d_ph_com || zPH3DIsConvex( zShape3DPH(shape) ) ) return;
-  if( !zPH3DConvexDecomp( zShape3DPH(shape), list, tol ) )
-    ZRUNWARN( RK_WARN_CHAIN_SHAPE_NOT_DECOMPOSED, zName(shape) );
-}
+/* a function that creates unnamed parts to replace a shape. The array of parts is left empty
+ * if the shape is to be left as it is. */
+typedef bool (* _rkChainShapePartFunc)(const zShape3D *shape, const double param[], zShape3DArray *part);
 
-/* create shapes from convex polyhedra into which a shape is decomposed. The new shapes are named after
- * the original one with numbers, where names of the other original shapes and of the new shapes so far
+/* move parts that replace a shape into an array of shapes from the head-th one. They are named after
+ * the original shape with numbers, where names of the other original shapes and of the new shapes so far
  * created are skipped. */
-static bool _rkChainShapeFromPH3DList(const zMultiShape3D *ms, const zShape3D *org, const zPH3DList *list, zShape3DArray *array, int head)
+static bool _rkChainShapeMovePart(const zMultiShape3D *ms, const zShape3D *org, zShape3DArray *part, zShape3DArray *array, int head)
 {
-  zPH3DListCell *cp;
   zShape3D *shape, *found;
   char *name;
-  int count = 0, i = head;
+  int count = 0, i;
   bool ret = false;
 
   if( !( name = zAlloc( char, strlen(zName(org))+16 ) ) ){
@@ -1056,18 +1051,17 @@ static bool _rkChainShapeFromPH3DList(const zMultiShape3D *ms, const zShape3D *o
     return false;
   }
   strcpy( name, zName(org) );
-  zListForEach( list, cp ){
-    if( zListSize(list) > 1 )
+  for( i=0; i<zArraySize(part); i++ ){
+    if( zArraySize(part) > 1 )
       do{
         sprintf( name, "%s_%d", zName(org), count++ );
         if( !( found = zMultiShape3DFindShape( ms, name ) ) )
-          zNameFind( zArrayBuf(array), head, name, found );
+          zNameFind( zArrayBuf(array), head+i, name, found );
       } while( found );
-    shape = zArrayElemNC(array,i);
-    if( !zNameSet( shape, name ) ||
-        !( shape->body = ( shape->com = &zeo_shape3d_ph_com )->_clone( &cp->data ) ) ) goto TERMINATE;
+    shape = zArrayElemNC(array,head+i);
+    _rkChainShapeMove( zArrayElemNC(part,i), shape );
+    if( !zNameSet( shape, name ) ) goto TERMINATE;
     zShape3DSetOptic( shape, zShape3DOptic(org) );
-    i++;
   }
   ret = true;
  TERMINATE:
@@ -1075,9 +1069,9 @@ static bool _rkChainShapeFromPH3DList(const zMultiShape3D *ms, const zShape3D *o
   return ret;
 }
 
-/* create a list of shapes of a link that refers to an array of decomposed shapes, where the i-th
+/* create a list of shapes of a link that refers to an array of new shapes, where the i-th
  * original shape corresponds to the head[i]-th to the (head[i+1]-1)-th ones in the array. */
-static bool _rkChainShapeListDecomp(const zMultiShape3D *ms, const zShape3DList *org, zShape3DArray *array, const int *head, zShape3DList *list)
+static bool _rkChainShapeListReplace(const zMultiShape3D *ms, const zShape3DList *org, zShape3DArray *array, const int *head, zShape3DList *list)
 {
   zShape3DListCell *cp;
   int i, j;
@@ -1095,59 +1089,91 @@ static bool _rkChainShapeListDecomp(const zMultiShape3D *ms, const zShape3DList 
   return true;
 }
 
-/* decompose non-convex polyhedra of a kinematic chain into convex polyhedra. */
-bool rkChainShapeConvexDecomp(rkChain *chain, double tol)
+/* replace each shape of a kinematic chain with parts of it. */
+static bool _rkChainShapeReplace(rkChain *chain, _rkChainShapePartFunc create_part, const double param[])
 {
   zMultiShape3D *ms;
-  zPH3DList *part;
+  zShape3DArray array, *part;
   zShape3DList *list = NULL;
-  zShape3DArray array;
   int *head = NULL;
   int i, num;
-  bool is_decomposed = false, ret = false;
+  bool is_replaced = false, ret = false;
 
   if( !( ms = rkChainShape(chain) ) || ( num = zMultiShape3DShapeNum(ms) ) <= 0 ) return true;
   zArrayInit( &array );
-  if( !( part = zAlloc( zPH3DList, num ) ) ){
+  if( !( part = zAlloc( zShape3DArray, num ) ) ){
     ZALLOCERROR();
     return false;
   }
   for( i=0; i<num; i++ )
-    zListInit( &part[i] );
+    zArrayInit( &part[i] );
   if( !( head = zAlloc( int, num+1 ) ) ){
     ZALLOCERROR();
     goto TERMINATE;
   }
   for( head[0]=0, i=0; i<num; i++ ){
-    _rkChainShapeConvexDecomp( zMultiShape3DShape(ms,i), tol, &part[i] );
-    if( !zListIsEmpty( &part[i] ) ) is_decomposed = true;
-    head[i+1] = head[i] + zMax( zListSize(&part[i]), 1 );
+    if( !create_part( zMultiShape3DShape(ms,i), param, &part[i] ) ) goto TERMINATE;
+    if( zArraySize(&part[i]) > 0 ) is_replaced = true;
+    head[i+1] = head[i] + zMax( zArraySize(&part[i]), 1 );
   }
-  if( !is_decomposed ){
+  if( !is_replaced ){
     ret = true;
     goto TERMINATE;
   }
   /* The original shapes are not modified until all the new shapes and lists of them are created. */
   if( !_rkChainShapeArrayAlloc( &array, head[num] ) || !( list = _rkChainShapeListAlloc( chain ) ) ) goto TERMINATE;
   for( i=0; i<num; i++ )
-    if( !zListIsEmpty( &part[i] ) &&
-        !_rkChainShapeFromPH3DList( ms, zMultiShape3DShape(ms,i), &part[i], &array, head[i] ) ) goto TERMINATE;
+    if( zArraySize(&part[i]) > 0 &&
+        !_rkChainShapeMovePart( ms, zMultiShape3DShape(ms,i), &part[i], &array, head[i] ) ) goto TERMINATE;
   for( i=0; i<rkChainLinkNum(chain); i++ )
-    if( !_rkChainShapeListDecomp( ms, rkChainLinkShapeList(chain,i), &array, head, &list[i] ) ) goto TERMINATE;
+    if( !_rkChainShapeListReplace( ms, rkChainLinkShapeList(chain,i), &array, head, &list[i] ) ) goto TERMINATE;
   for( i=0; i<num; i++ )
-    if( zListIsEmpty( &part[i] ) )
+    if( zArraySize(&part[i]) == 0 )
       _rkChainShapeMove( zMultiShape3DShape(ms,i), zArrayElemNC(&array,head[i]) );
-  _rkChainShapeReplace( chain, &array, list );
+  _rkChainShapeOverwrite( chain, &array, list );
   ret = true;
 
  TERMINATE:
   for( i=0; i<num; i++ )
-    zPH3DListDestroy( &part[i] );
+    _rkChainShapeArrayDestroy( &part[i] );
   free( part );
   zFree( head );
   _rkChainShapeListFree( chain, list );
   _rkChainShapeArrayDestroy( &array );
   return ret;
+}
+
+/* decompose a shape into convex polyhedra. param[0] is the tolerance of concavity. */
+static bool _rkChainShapePartConvexDecomp(const zShape3D *shape, const double param[], zShape3DArray *part)
+{
+  zPH3DList list;
+  zPH3DListCell *cp;
+  zShape3D *sp;
+  int i = 0;
+  bool ret = false;
+
+  if( shape->com != &zeo_shape3d_ph_com || zPH3DIsConvex( zShape3DPH(shape) ) ) return true;
+  zListInit( &list );
+  if( !zPH3DConvexDecomp( zShape3DPH(shape), &list, param[0] ) ){
+    ZRUNWARN( RK_WARN_CHAIN_SHAPE_NOT_DECOMPOSED, zName(shape) );
+    zPH3DListDestroy( &list );
+    return true;
+  }
+  if( !_rkChainShapeArrayAlloc( part, zListSize(&list) ) ) goto TERMINATE;
+  zListForEach( &list, cp ){
+    sp = zArrayElemNC(part,i++);
+    if( !( sp->body = ( sp->com = &zeo_shape3d_ph_com )->_clone( &cp->data ) ) ) goto TERMINATE;
+  }
+  ret = true;
+ TERMINATE:
+  zPH3DListDestroy( &list );
+  return ret;
+}
+
+/* decompose non-convex polyhedra of a kinematic chain into convex polyhedra. */
+bool rkChainShapeConvexDecomp(rkChain *chain, double tol)
+{
+  return _rkChainShapeReplace( chain, _rkChainShapePartConvexDecomp, &tol );
 }
 
 /* check if a link is fixed to its parent. */
@@ -1238,13 +1264,67 @@ bool rkChainShapeConvexify(rkChain *chain)
     num++;
   }
   zArraySetSize( &array, num );
-  _rkChainShapeReplace( chain, &array, list );
+  _rkChainShapeOverwrite( chain, &array, list );
   ret = true;
 
  TERMINATE:
   _rkChainShapeListFree( chain, list );
   _rkChainShapeArrayDestroy( &array );
   return ret;
+}
+
+/* add the bounding ball of a shape to a list of spheres. */
+static bool _rkChainShapeAddBoundingBall(const zShape3D *shape, zSphere3DList *list)
+{
+  zVec3DData data;
+  zSphere3D ball;
+  bool ret;
+
+  zVec3DDataInitList( &data );
+  zSphere3DInit( &ball );
+  ret = _rkChainShapeAddVert( shape, ZFRAME3DIDENT, &data ) &&
+        zVec3DDataBoundingBall( &data, &ball, NULL ) > 0 && zSphere3DListAdd( list, &ball );
+  zVec3DDataDestroy( &data );
+  return ret;
+}
+
+/* fill a shape with spheres. param[0] and param[1] are the ratio of the volume to be filled and the
+ * tolerance of spheres to stick out, respectively. */
+static bool _rkChainShapePartFillSphere(const zShape3D *shape, const double param[], zShape3DArray *part)
+{
+  zSphere3DList list;
+  zSphere3DListCell *cp;
+  int i = 0;
+  bool ret = false;
+
+  if( shape->com == &zeo_shape3d_sphere_com ) return true;
+  if( zShape3DFillSphere( shape, param[0], param[1], &list ) == 0 ){
+    ZRUNWARN( RK_WARN_CHAIN_SHAPE_NOT_FILLED, zName(shape) );
+    if( !_rkChainShapeAddBoundingBall( shape, &list ) ) goto TERMINATE;
+  }
+  if( !_rkChainShapeArrayAlloc( part, zListSize(&list) ) ) goto TERMINATE;
+  zListForEach( &list, cp ){
+    if( !zShape3DSphereCreate( zArrayElemNC(part,i), zSphere3DCenter(&cp->data), zSphere3DRadius(&cp->data), zSphere3DDiv(&cp->data) ) ) goto TERMINATE;
+    i++;
+  }
+  ret = true;
+ TERMINATE:
+  zSphere3DListDestroy( &list );
+  return ret;
+}
+
+/* replace all shapes of a kinematic chain with spheres. */
+bool rkChainShapeFillSphere(rkChain *chain, double fillratio, double tol)
+{
+  double param[2];
+
+  if( !( fillratio > 0 && fillratio <= 1 ) ){
+    ZRUNERROR( RK_ERR_CHAIN_SHAPE_INVALID_FILLRATIO, fillratio );
+    return false;
+  }
+  param[0] = fillratio;
+  param[1] = tol;
+  return _rkChainShapeReplace( chain, _rkChainShapePartFillSphere, param );
 }
 
 /* ZTK */

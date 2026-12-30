@@ -1,3 +1,8 @@
+2026.12.30. Added tests of rkChainShapeFillSphere to chain_shape_test. [test]
+2026.12.30. Added rkChainShapeFillSphere to replace all shapes of a kinematic chain with spheres. [rk_chain, rk_errmsg]
+2026.12.30. Reimplemented rkChainShapeConvexDecomp based on _rkChainShapeReplace. [rk_chain]
+2026.12.30. Added _rkChainShapeReplace to share the replacement of shapes. [rk_chain]
+2026.12.30. Renamed _rkChainShapeReplace to _rkChainShapeOverwrite. [rk_chain]
 2026.12.30. Debugged rk_chain_convexify to accept the source file specified only by -s option, and to return the failure status when it fails to convexify shapes or to write the result. [app]
 2026.12.30. Added an option -decomp to rk_chain_convexify to decompose non-convex polyhedra into convex polyhedra. [app]
 2026.12.30. Reimplemented rk_chain_convexify based on rkChainShapeConvexify. [app]

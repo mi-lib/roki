@@ -142,6 +142,7 @@ ZDEF_STRUCT( __ROKI_CLASS_EXPORT, rkChain ){
   zSphere3D *getBoundingBall(zSphere3D *bb);
   bool convexDecompShape(double tol);
   bool convexifyShape();
+  bool fillSphereShape(double fillratio, double tol);
 
   rkChain *fromZTK(ZTK *ztk);
   void fprintZTK(FILE *fp);
@@ -916,6 +917,31 @@ __ROKI_EXPORT bool rkChainShapeConvexDecomp(rkChain *chain, double tol);
  */
 __ROKI_EXPORT bool rkChainShapeConvexify(rkChain *chain);
 
+/*! \brief replace all shapes of a kinematic chain with spheres.
+ *
+ * rkChainShapeFillSphere() fills each shape of a kinematic chain \a chain with spheres, and replaces the
+ * original shape with them. Links that have the original shapes are updated to have the spheres instead.
+ * If it succeeds, all shapes of \a chain are spheres.
+ * \a fillratio is the ratio of the volume of each shape to be filled, which has to be larger than 0 and not
+ * larger than 1. \a tol is the tolerance of depth by which spheres stick out of the shape. See
+ * zShape3DFillSphere() for details. ZEO_FILL_SPHERE_RATIO_DEFAULT and ZEO_FILL_SPHERE_TOL_DEFAULT are
+ * standard values.
+ * A shape that cannot be filled, for example, that does not have volume, is replaced with its bounding ball
+ * with a warning message.
+ * The spheres are named in the same way with rkChainShapeConvexDecomp(). They have the same optical
+ * information with the original shape, while they do not have any texture. Spheres are not modified.
+ * \return
+ * rkChainShapeFillSphere() returns the true value if it succeeds. If \a fillratio is invalid, if the bounding
+ * ball of a shape cannot be found, or if it fails to allocate memory, it returns the false value without
+ * modifying \a chain.
+ * \notes
+ * Pointers to the shapes of \a chain become invalid. Call this function before the shapes are referred to
+ * by others, for example, by rkCDRegisterChain().
+ * \sa
+ * rkChainShapeConvexDecomp, zShape3DFillSphere
+ */
+__ROKI_EXPORT bool rkChainShapeFillSphere(rkChain *chain, double fillratio, double tol);
+
 /* ZTK */
 
 #define ZTK_TAG_ROKI_CHAIN      "roki::chain"
@@ -1066,6 +1092,7 @@ inline bool rkChain::getInertiaMatBiasVec0G(zMat inertia, zVec bias){ return rkC
 inline zSphere3D *rkChain::getBoundingBall(zSphere3D *bb){ return rkChainBoundingBall( this, bb ); }
 inline bool rkChain::convexDecompShape(double tol = ZEO_CONVEX_DECOMP_TOL_DEFAULT){ return rkChainShapeConvexDecomp( this, tol ); }
 inline bool rkChain::convexifyShape(){ return rkChainShapeConvexify( this ); }
+inline bool rkChain::fillSphereShape(double fillratio = ZEO_FILL_SPHERE_RATIO_DEFAULT, double tol = ZEO_FILL_SPHERE_TOL_DEFAULT){ return rkChainShapeFillSphere( this, fillratio, tol ); }
 
 inline rkChain *rkChain::fromZTK(ZTK *ztk){ return rkChainFromZTK( this, ztk ); }
 inline void rkChain::fprintZTK(FILE *fp){ rkChainFPrintZTK( fp, this ); }

@@ -304,6 +304,153 @@ static void assert_chain_shape_convexify_irregular(void)
   zAssert( rkChainShapeConvexify (degenerate shape), result2 );
 }
 
+/* check if all shapes of a chain are spheres. */
+static bool check_sphere(rkChain *chain)
+{
+  int i;
+
+  for( i=0; i<zMultiShape3DShapeNum(rkChainShape(chain)); i++ )
+    if( zMultiShape3DShape(rkChainShape(chain),i)->com != &zeo_shape3d_sphere_com ) return false;
+  return true;
+}
+
+/* check if spheres that replace a polyhedron fill it, stick out of it within a tolerance, and have the
+ * same optical information. Names of the spheres have to begin with that of the polyhedron. */
+static bool check_fill(rkChain *chain, rkChain *org, int id, const char *name, double fillratio, double tol)
+{
+  zShape3D *shape;
+  zShape3DListCell *cp;
+  zAABox3D box;
+  zVec3D p;
+  zOpticalInfo *optic;
+  int i, num = 0, num_in = 0, num_fill = 0;
+  bool inside;
+
+  shape = zMultiShape3DFindShape( rkChainShape(org), name );
+  optic = zShape3DOptic(shape) ? zMultiShape3DFindOptic( rkChainShape(chain), zName(zShape3DOptic(shape)) ) : NULL;
+  zPH3DAABB( zShape3DPH(shape), &box );
+  zListForEach( rkChainLinkShapeList(chain,id), cp ){
+    if( strncmp( zName(cp->data), name, strlen(name) ) != 0 ) continue;
+    num++;
+    if( zShape3DOptic(cp->data) != optic ) return false;
+    for( i=0; i<100; i++ ){
+      zVec3DCreatePolar( &p, zSphere3DRadius(zShape3DSphere(cp->data)), zRandF(0,zPI), zRandF(-zPI,zPI) );
+      zVec3DAddDRC( &p, zSphere3DCenter(zShape3DSphere(cp->data)) );
+      if( zShape3DSignedDistFromPoint( shape, &p ) > tol ) return false;
+    }
+  }
+  for( i=0; i<N; i++ ){
+    zVec3DCreate( &p, zRandF(box.min.c.x,box.max.c.x), zRandF(box.min.c.y,box.max.c.y), zRandF(box.min.c.z,box.max.c.z) );
+    if( !zShape3DPointIsInside( shape, &p, 0 ) ) continue;
+    num_in++;
+    inside = false;
+    zListForEach( rkChainLinkShapeList(chain,id), cp )
+      if( strncmp( zName(cp->data), name, strlen(name) ) == 0 && zShape3DPointIsInside( cp->data, &p, 0 ) ) inside = true;
+    if( inside ) num_fill++;
+  }
+  return num > 1 && num_fill > ( fillratio - 0.1 ) * num_in;
+}
+
+/* check if spheres of the base link are grouped by the original shapes. */
+static bool check_order_sphere(rkChain *chain)
+{
+  static const char *name[] = { "box", "lshape", "open" };
+  zShape3DListCell *cp;
+  int i, group = -1, num = 0;
+
+  zListForEach( rkChainLinkShapeList(chain,0), cp ){
+    for( i=0; i<3; i++ )
+      if( strncmp( zName(cp->data), name[i], strlen(name[i]) ) == 0 ) break;
+    if( i == 3 ) return false;
+    if( i != group ) num++;
+    group = i;
+  }
+  return num == 3;
+}
+
+static void assert_chain_shape_fill_sphere(void)
+{
+  rkChain org, chain, clone, chain_reread;
+  const char *filename = "chain_shape_fill_sphere.ztk";
+  const double fillratio = 0.8, tol = 0.1;
+  int shape_num, i;
+  bool result, result_link, result_file;
+
+  rkChainReadZTK( &org, "chain_shape.ztk" );
+  rkChainReadZTK( &chain, "chain_shape.ztk" );
+  zEchoOff();
+  result = rkChainShapeFillSphere( &chain, fillratio, tol );
+  zEchoOn();
+  shape_num = zMultiShape3DShapeNum(rkChainShape(&chain));
+  zAssert( rkChainShapeFillSphere, result && check_sphere( &chain ) && check_reference( &chain ) && check_name( &chain ) );
+  /* half of the longest side of the L-shape is 1 */
+  zAssert( rkChainShapeFillSphere (filled region), check_fill( &chain, &org, 0, "lshape", fillratio, tol + 1.0e-6 ) );
+  zAssert( rkChainShapeFillSphere (order of shapes), check_order_sphere( &chain ) );
+  rkChainClone( &chain, &clone );
+  zAssert( rkChainShapeFillSphere + rkChainClone, check_sphere( &clone ) && check_reference( &clone ) &&
+    zMultiShape3DShapeNum(rkChainShape(&clone)) == shape_num );
+  rkChainWriteZTK( &chain, filename );
+  result_file = rkChainReadZTK( &chain_reread, filename ) &&
+    zMultiShape3DShapeNum(rkChainShape(&chain_reread)) == shape_num && check_sphere( &chain_reread );
+  remove( filename );
+  zAssert( rkChainShapeFillSphere + rkChainWriteZTK + rkChainReadZTK, result_file );
+  /* spheres are not modified */
+  result = rkChainShapeFillSphere( &chain, fillratio, tol ) &&
+    zMultiShape3DShapeNum(rkChainShape(&chain)) == shape_num && check_reference( &chain );
+  zAssert( rkChainShapeFillSphere (repeated), result );
+  rkChainDestroy( &org );
+  rkChainDestroy( &chain );
+  rkChainDestroy( &clone );
+  rkChainDestroy( &chain_reread );
+
+  /* links with fixed joints keep their own shapes */
+  rkChainReadZTK( &org, "chain_shape_fixed.ztk" );
+  rkChainReadZTK( &chain, "chain_shape_fixed.ztk" );
+  result = rkChainShapeFillSphere( &chain, fillratio, tol );
+  for( result_link=true, i=0; i<rkChainLinkNum(&chain); i++ )
+    if( zListIsEmpty(rkChainLinkShapeList(&chain,i)) != zListIsEmpty(rkChainLinkShapeList(&org,i)) ) result_link = false;
+  zAssert( rkChainShapeFillSphere (fixed links), result && result_link && check_sphere( &chain ) && check_reference( &chain ) );
+  rkChainDestroy( &org );
+  rkChainDestroy( &chain );
+}
+
+/* a shape without volume, invalid ratios and a chain without shapes */
+static void assert_chain_shape_fill_sphere_irregular(void)
+{
+  rkChain org, chain;
+  zShape3D *shape, *ball;
+  int i;
+  bool result1, result2, result3;
+
+  rkChainReadZTK( &org, "chain_shape.ztk" );
+  rkChainReadZTK( &chain, "chain_shape.ztk" );
+  zEchoOff();
+  result1 = !rkChainShapeFillSphere( &chain, 0, 0.1 ) && !rkChainShapeFillSphere( &chain, 1.1, 0.1 ) &&
+    zMultiShape3DShapeNum(rkChainShape(&chain)) == 4 && check_unchanged( &chain, &org ) && check_reference( &chain );
+  shape = zMultiShape3DFindShape( rkChainShape(&org), "open" );
+  for( i=0; i<zShape3DVertNum(shape); i++ ){ /* crush the unit cube onto a plane */
+    zShape3DVert(shape,i)->c.z = 0;
+    zShape3DVert(zMultiShape3DFindShape(rkChainShape(&chain),"open"),i)->c.z = 0;
+  }
+  result2 = rkChainShapeFillSphere( &chain, 0.8, 0.1 ) && check_sphere( &chain ) && check_reference( &chain );
+  zEchoOn();
+  if( !( ball = zMultiShape3DFindShape( rkChainShape(&chain), "open" ) ) || ball->com != &zeo_shape3d_sphere_com )
+    result2 = false;
+  else{
+    if( !zIsTol( zSphere3DRadius(zShape3DSphere(ball)) - sqrt(0.5), TOL ) ) result2 = false;
+    for( i=0; i<zShape3DVertNum(shape); i++ )
+      if( !zShape3DPointIsInside( ball, zShape3DVert(shape,i), TOL ) ) result2 = false;
+  }
+  rkChainDestroy( &org );
+  rkChainDestroy( &chain );
+  rkChainInit( &chain );
+  result3 = rkChainShapeFillSphere( &chain, 0.8, 0.1 );
+  rkChainDestroy( &chain );
+  zAssert( rkChainShapeFillSphere (invalid ratio), result1 );
+  zAssert( rkChainShapeFillSphere (shape without volume), result2 );
+  zAssert( rkChainShapeFillSphere (chain without shapes), result3 );
+}
+
 int main(void)
 {
   zRandInit();
@@ -311,5 +458,7 @@ int main(void)
   assert_chain_shape_convex_decomp_irregular();
   assert_chain_shape_convexify();
   assert_chain_shape_convexify_irregular();
+  assert_chain_shape_fill_sphere();
+  assert_chain_shape_fill_sphere_irregular();
   return EXIT_SUCCESS;
 }
