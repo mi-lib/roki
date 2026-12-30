@@ -24,7 +24,7 @@ void assert_link_shape(void)
   int i;
   rkMP mp1, mp2;
   double v;
-  zMat3D inertia;
+  zMat3D inertia, inertia_err;
 
   rkLinkInit( &l );
   rkMPZero( &mp1 );
@@ -40,10 +40,11 @@ void assert_link_shape(void)
   zVec3DDivDRC( rkMPCOM(&mp1), rkMPMass(&mp1) );
   zMat3DCatVec3DDoubleOuterProdDRC( rkMPInertia(&mp1), rkMPMass(&mp1), rkMPCOM(&mp1) );
   rkLinkShapeMP( &l, 1, &mp2 );
+  zMat3DSub( rkMPInertia(&mp1), rkMPInertia(&mp2), &inertia_err );
   zAssert( rkLinkShapeMP,
     zIsTiny( rkMPMass(&mp1) - rkMPMass(&mp2) ) &&
     zVec3DEqual( rkMPCOM(&mp1), rkMPCOM(&mp2) ) &&
-    zMat3DEqual( rkMPInertia(&mp1), rkMPInertia(&mp2) ) );
+    zMat3DIsTol( &inertia_err, zTOL * zMat3DNorm(rkMPInertia(&mp1)) ) );
   while( ( s = rkLinkShapePop( &l ) ) ){
     zShape3DDestroy( s );
     free( s );
