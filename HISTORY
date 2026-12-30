@@ -1,3 +1,6 @@
+2026.12.30. Debugged rk_chain_convexify to accept the source file specified only by -s option, and to return the failure status when it fails to convexify shapes or to write the result. [app]
+2026.12.30. Added an option -decomp to rk_chain_convexify to decompose non-convex polyhedra into convex polyhedra. [app]
+2026.12.30. Reimplemented rk_chain_convexify based on rkChainShapeConvexify. [app]
 2026.12.30. Added tests of rkChainShapeConvexify to chain_shape_test. [test]
 2026.12.30. Added rkChainShapeConvexify to replace shapes of each link of a kinematic chain with the convex hull of them. [rk_chain]
 2026.12.30. Added chain_shape_test to test rkChainShapeConvexDecomp. [test]
