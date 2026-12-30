@@ -20,9 +20,11 @@ RK_JOINT_COM_DEF_STATE_FUNC( Revol )
 /* set joint displacement, velocity, acceleration and torque */
 
 static void _rkJointRevolTestDis(rkJoint *joint, double *testval, double *val){
-  double angle;
-  angle = zPhaseNormalize( *testval );
-  *val = zLimit( angle, _rkp(joint)->min, _rkp(joint)->max );
+  *val = zLimit( *testval, _rkp(joint)->min, _rkp(joint)->max );
+}
+
+static void _rkJointRevolRetainDis(rkJoint *joint, double *dis){
+  *dis = zPhaseRetain( *dis, _rkp(joint)->min, _rkp(joint)->max );
 }
 
 static void _rkJointRevolSetDis(rkJoint *joint, double *val){
@@ -368,6 +370,7 @@ rkJointCom rk_joint_revol = {
   _rkJointRevolCopyPrp,
   _rkJointRevolCopyState,
   _rkJointRevolTestDis,
+  _rkJointRevolRetainDis,
   _rkJointRevolSetDis,
   _rkJointRevolSetMin,
   _rkJointRevolSetMax,

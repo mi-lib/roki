@@ -112,6 +112,7 @@ rkJointCom rk_joint_fixed = {
   _rkJointDummyVal,
   _rkJointDummyVal,
   _rkJointDummyVal,
+  _rkJointDummyVal,
   _rkJointFixedCatDis,
   _rkJointFixedSubDis,
   _rkJointFixedSetDisCNT,

@@ -299,6 +299,7 @@ void rkLinkConfToJointDis(rkLink *link)
   }
   zFrame3DXform( &org, rkLinkWldFrame(link), rkLinkAdjFrame(link) );
   rkJointTorsion( rkLinkJoint(link), rkLinkAdjFrame(link), &tor, dis );
+  rkJointRetainDis( rkLinkJoint(link), dis );
   rkJointSetDis( rkLinkJoint(link), dis );
 
   /* recursive computation */

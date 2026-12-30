@@ -396,6 +396,9 @@ __ROKI_EXPORT bool rkChainLinkIsIncluded(rkChain *chain, rkLink *link);
  * rkChainLinkJointTestDis() tests if the given displacement \a testval is in the movable range of
  * joint of the \a i th link of a kinematic chain \a chain, and correct it to \a val, if necessary.
  *
+ * rkChainLinkJointRetainDis() shifts rotation angles in \a dis by multiples of 2 pi to be within the
+ * movable range of the joint of the \a i th link of \a chain. See rkJointRetainDis().
+ *
  * rkChainLinkJointSetDis() sets the joint displacement of the \a i th link of a kinematic chain
  * \a chain for \a val.
  * Components of \a val for revolutional joints have to be in radian.
@@ -411,6 +414,7 @@ __ROKI_EXPORT bool rkChainLinkIsIncluded(rkChain *chain, rkLink *link);
  * into \a val.
  */
 #define rkChainLinkJointTestDis(chain,i,testval,val) rkLinkJointTestDis( rkChainLink(chain,i), testval, val )
+#define rkChainLinkJointRetainDis(chain,i,dis)       rkLinkJointRetainDis( rkChainLink(chain,i), dis )
 #define rkChainLinkJointSetDis(chain,i,val)          rkLinkJointSetDis( rkChainLink(chain,i), val )
 #define rkChainLinkJointSetDisCNT(chain,i,val,dt)    rkLinkJointSetDisCNT( rkChainLink(chain,i), val, dt )
 #define rkChainLinkJointSetVel(chain,i,val)          rkLinkJointSetVel( rkChainLink(chain,i), val )

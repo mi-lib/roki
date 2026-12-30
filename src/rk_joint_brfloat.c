@@ -342,6 +342,7 @@ rkJointCom rk_joint_brfloat = {
   _rkJointBrFloatCopyPrp,
   _rkJointBrFloatCopyState,
   _rkJointBrFloatTestDis,
+  _rkJointDummyVal,
   _rkJointBrFloatSetDis,
   _rkJointDummyVal,
   _rkJointDummyVal,

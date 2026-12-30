@@ -314,6 +314,9 @@ __ROKI_EXPORT zMat3D *rkLinkWldInertia(const rkLink *link, zMat3D *inertia);
  * rkLinkJointTestDis() tests if the given displacement \a testval is in the movable range of a joint
  * \a joint, and correct it to \a val, if necessary.
  *
+ * rkLinkJointRetainDis() shifts rotation angles in \a dis by multiples of 2 pi to be within the movable
+ * range of the joint of \a link. See rkJointRetainDis().
+ *
  * rkLinkJointSetDis() sets the joint displacement of \a link for \a val. It automatically adjusts
  * components of \a val to be in the movable range.
  *
@@ -328,6 +331,7 @@ __ROKI_EXPORT zMat3D *rkLinkWldInertia(const rkLink *link, zMat3D *inertia);
  * These functions return no value.
  */
 #define rkLinkJointTestDis(link,testval,val) rkJointTestDis( rkLinkJoint(link), testval, val )
+#define rkLinkJointRetainDis(link,dis)       rkJointRetainDis( rkLinkJoint(link), dis )
 #define rkLinkJointSetDis(link,val)          rkJointSetDis( rkLinkJoint(link), val )
 #define rkLinkJointSetVel(link,val)          rkJointSetVel( rkLinkJoint(link), val )
 #define rkLinkJointSetAcc(link,val)          rkJointSetAcc( rkLinkJoint(link), val )

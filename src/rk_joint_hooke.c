@@ -21,13 +21,18 @@ RK_JOINT_COM_DEF_STATE_FUNC( Hooke )
 
 /* test joint displacement */
 static double _rkJointHookeTestDis1(rkJoint *joint, int i, double testval){
-  testval = zPhaseNormalize( testval );
   return zLimit( testval, _rkp(joint)->min[i], _rkp(joint)->max[i] );
 }
 
 static void _rkJointHookeTestDis(rkJoint *joint, double *testval, double *val){
   val[0] = _rkJointHookeTestDis1( joint, 0, testval[0] );
   val[1] = _rkJointHookeTestDis1( joint, 1, testval[1] );
+}
+
+/* retain joint displacement */
+static void _rkJointHookeRetainDis(rkJoint *joint, double *dis){
+  dis[0] = zPhaseRetain( dis[0], _rkp(joint)->min[0], _rkp(joint)->max[0] );
+  dis[1] = zPhaseRetain( dis[1], _rkp(joint)->min[1], _rkp(joint)->max[1] );
 }
 
 /* set joint displacement */
@@ -377,6 +382,7 @@ rkJointCom rk_joint_hooke = {
   _rkJointHookeCopyPrp,
   _rkJointHookeCopyState,
   _rkJointHookeTestDis,
+  _rkJointHookeRetainDis,
   _rkJointHookeSetDis,
   _rkJointHookeSetMin,
   _rkJointHookeSetMax,

@@ -536,11 +536,22 @@ static zVec _rkChainIKSolveEquation(rkChain *chain)
   return chain->_ik->joint_vec;
 }
 
+/* retain all joint displacements of a kinematic chain within the movable ranges. */
+static void _rkChainIKRetainJointDis(rkChain *chain, zVec dis)
+{
+  int i;
+
+  for( i=0; i<rkChainLinkNum(chain); i++ )
+    if( rkChainLinkJointIDOffset(chain,i) >= 0 )
+      rkChainLinkJointRetainDis( chain, i, &zVecElemNC(dis,rkChainLinkJointIDOffset(chain,i)) );
+}
+
 /* solve one-step inverse kinematics based on Newton=Raphson's method. */
 static zVec _rkChainIKOne(rkChain *chain, zVec dis, double dt)
 {
   _rkChainIKSolveEquation( chain );
   rkChainCatJointDisAll( chain, dis, dt, chain->_ik->joint_vec );
+  _rkChainIKRetainJointDis( chain, dis );
   rkChainSetJointDisAll( chain, dis );
   rkChainGetJointDisAll( chain, dis );
   rkChainUpdateFK( chain );
@@ -569,6 +580,7 @@ static zVec _rkChainIKOneRJO(rkChain *chain, zVec dis, double dt)
   for( dp=zVecBuf(dis), vp=zVecBuf(chain->_ik->_j_vec), i=0; i<zIndexSizeNC(chain->_ik->_j_idx); i++ ){
     k = zIndexElemNC(chain->_ik->_j_idx,i);
     rkJointCatDis( rkChainLinkJoint(chain,k), dp, dt, vp );
+    rkJointRetainDis( rkChainLinkJoint(chain,k), dp );
     rkJointSetDis( rkChainLinkJoint(chain,k), dp );
     rkJointGetDis( rkChainLinkJoint(chain,k), dp );
     dp += rkChainLinkJointDOF(chain,k);

@@ -49,10 +49,93 @@ void assert_limit_dis(void)
     din = zRandF(-10*zPI,10*zPI);
     rkJointSetDis( &joint, &din );
     rkJointGetDis( &joint, &dout );
-    if( dout != zLimit( zPhaseNormalize(din), dmin, dmax ) ) result = false;
+    if( dout != zLimit( din, dmin, dmax ) ) result = false;
   }
   rkJointDestroy( &joint );
   zAssert( rkJointSetDis + rkJointGetDis, result );
+}
+
+/* only rotation angles have to be retained in the movable range. */
+void assert_retain_dis(void)
+{
+  rkJoint joint;
+  double dmin[6], dmax[6], din[6], dout[6], dans;
+  bool is_angle;
+  int type, i, j;
+  bool result = true;
+
+  for( type=0; rk_joint_com[type]; type++ ){
+    rkJointAssign( &joint, rk_joint_com[type] );
+    for( i=0; i<N; i++ ){
+      for( j=0; j<rkJointDOF(&joint); j++ ){
+        dmin[j] = zRandF(-zPIx2,zPIx2);
+        dmax[j] = dmin[j] + zRandF(0,2*zPIx2);
+        din[j] = dout[j] = zRandF(-10*zPI,10*zPI);
+      }
+      rkJointSetMin( &joint, dmin );
+      rkJointSetMax( &joint, dmax );
+      rkJointRetainDis( &joint, dout );
+      for( j=0; j<rkJointDOF(&joint); j++ ){
+        is_angle = rk_joint_com[type] == &rk_joint_revol || rk_joint_com[type] == &rk_joint_hooke ||
+                 ( rk_joint_com[type] == &rk_joint_cylin && j == 1 );
+        dans = is_angle ? zPhaseRetain( din[j], dmin[j], dmax[j] ) : din[j];
+        if( dout[j] != dans ){
+          eprintf( "joint type = %s, %g -> %g (answer: %g)\n", rkJointTypeStr(&joint), din[j], dout[j], dans );
+          result = false;
+        }
+      }
+    }
+    rkJointDestroy( &joint );
+  }
+  zAssert( rkJointRetainDis, result );
+}
+
+bool assert_joint_from_ztk_one(const char *key[], const double val[], double ans)
+{
+  rkJoint joint;
+  ZTK ztk;
+  double dis;
+  int i;
+  bool ret;
+
+  ZTKInit( &ztk );
+  ZTKAddTag( &ztk, "joint" );
+  for( i=0; i<3; i++ ){
+    ZTKAddKey( &ztk, key[i] );
+    ZTKAddDouble( &ztk, val[i] );
+  }
+  ZTKRewind( &ztk );
+  rkJointAssign( &joint, &rk_joint_revol );
+  ret = rkJointFromZTK( &joint, NULL, &ztk ) != NULL;
+  rkJointGetDis( &joint, &dis );
+  if( !zEqual( zRad2Deg(dis), ans, zTOL ) ){
+    eprintf( "displacement = %.10g (answer: %.10g)\n", zRad2Deg(dis), ans );
+    ret = false;
+  }
+  rkJointDestroy( &joint );
+  ZTKDestroy( &ztk );
+  return ret;
+}
+
+/* displacements have to be the same irrespective of the order of keys. */
+void assert_joint_from_ztk(void)
+{
+  const char *key1[] = { "dis", "min", "max" };
+  const char *key2[] = { "min", "max", "dis" };
+  const double val1[][3] = { { 185, -90, 270 }, { 500, 0, 720 }, { 100, -45, 45 }, { -100, -45, 45 } };
+  const double ans[] = { 185, 500, 45, -45 };
+  double val2[3];
+  int i;
+  bool result = true;
+
+  for( i=0; i<4; i++ ){
+    val2[0] = val1[i][1];
+    val2[1] = val1[i][2];
+    val2[2] = val1[i][0];
+    if( !assert_joint_from_ztk_one( key1, val1[i], ans[i] ) ) result = false;
+    if( !assert_joint_from_ztk_one( key2, val2, ans[i] ) ) result = false;
+  }
+  zAssert( rkJointFromZTK (order of keys), result );
 }
 
 void assert_joint_neutral(void)
@@ -252,6 +335,8 @@ int main(void)
   zRandInit();
   assert_joint_assign();
   assert_limit_dis();
+  assert_retain_dis();
+  assert_joint_from_ztk();
   assert_joint_neutral();
   assert_spher_cat();
   assert_float_cat();

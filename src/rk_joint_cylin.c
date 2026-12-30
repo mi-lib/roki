@@ -21,12 +21,15 @@ RK_JOINT_COM_DEF_STATE_FUNC( Cylin )
 
 /* test joint displacement */
 static void _rkJointCylinTestDis(rkJoint *joint, double *testval, double *val){
-  double angle;
   /* 0: prismatic */
   val[0] = zLimit( testval[0], _rkp(joint)->min[0], _rkp(joint)->max[0] );
   /* 1: revolutional */
-  angle = zPhaseNormalize( testval[1] );
-  val[1] = zLimit( angle, _rkp(joint)->min[1], _rkp(joint)->max[1] );
+  val[1] = zLimit( testval[1], _rkp(joint)->min[1], _rkp(joint)->max[1] );
+}
+
+/* retain revolutional displacement */
+static void _rkJointCylinRetainDis(rkJoint *joint, double *dis){
+  dis[1] = zPhaseRetain( dis[1], _rkp(joint)->min[1], _rkp(joint)->max[1] );
 }
 
 /* set joint displacement */
@@ -390,6 +393,7 @@ rkJointCom rk_joint_cylin = {
   _rkJointCylinCopyPrp,
   _rkJointCylinCopyState,
   _rkJointCylinTestDis,
+  _rkJointCylinRetainDis,
   _rkJointCylinSetDis,
   _rkJointCylinSetMin,
   _rkJointCylinSetMax,

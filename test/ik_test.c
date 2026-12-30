@@ -723,6 +723,56 @@ void assert_ik_rjo(void)
   zAssert( rkChainIK_RJO (H5), result );
 }
 
+/* the solution has to be found beyond the ends of the movable range of a revolute joint. */
+void assert_ik_joint_range(void)
+{
+  const double range[][2] = { { -90, 270 }, { 0, 360 }, { -180, 180 }, { 0, 720 }, { -720, 90 } };
+  const int nr = 5, n = 100;
+  rkChain chain;
+  rkIKCell *cell;
+  rkIKAttr attr;
+  zVec dis;
+  zVec3D err;
+  double dmin, dmax;
+  int i, j, k;
+  bool result = true;
+
+  rkChainInit( &chain );
+  rkLinkArrayAlloc( rkChainLinkArray(&chain), 1 );
+  chain_create_link( &chain, 0, &rk_joint_revol );
+  rkChainSetMass( &chain, 1.0 ); /* dummy weight */
+  rkChainSetJointIDOffset( &chain );
+  dis = zVecAlloc( rkChainJointSize(&chain) );
+  rkChainRegisterIKJointAll( &chain, 0.01 );
+  attr.id = 0;
+  cell = rkChainRegisterIKCellWldAtt( &chain, NULL, 0, &attr, RK_IK_ATTR_MASK_ID );
+  for( i=0; i<nr; i++ ){
+    dmin = zDeg2Rad( range[i][0] );
+    dmax = zDeg2Rad( range[i][1] );
+    rkJointSetMin( rkChainLinkJoint(&chain,0), &dmin );
+    rkJointSetMax( rkChainLinkJoint(&chain,0), &dmax );
+    for( j=0; j<n; j++ )
+      for( k=0; k<2; k++ ){
+        zMat3DFromZYX( rkIKCellRefAtt(cell), zRandF(dmin,dmax), 0, 0 );
+        zVecSetElem( dis, 0, zRandF(dmin,dmax) );
+        rkChainSetJointDisAll( &chain, dis );
+        rkChainUpdateFK( &chain );
+        if( k == 0 )
+          rkChainIK( &chain, dis, zTOL, 0 );
+        else
+          rkChainIK_RJO( &chain, dis, zTOL, 0 );
+        zMat3DError( rkIKCellRefAtt(cell), rkChainLinkWldAtt(&chain,0), &err );
+        if( !zVec3DIsTol( &err, 1.0e-6 ) || zVecElem(dis,0) < dmin || zVecElem(dis,0) > dmax ){
+          eprintf( "range = [%g, %g], displacement = %g, error = %g\n", range[i][0], range[i][1], zRad2Deg(zVecElem(dis,0)), zVec3DNorm(&err) );
+          result = false;
+        }
+      }
+  }
+  rkChainDestroy( &chain );
+  zVecFree( dis );
+  zAssert( rkChainIK (movable range of a revolute joint), result );
+}
+
 int main(void)
 {
   zRandInit();
@@ -741,5 +791,6 @@ int main(void)
   assert_ik_iteration();
   assert_ik_puma();
   assert_ik_rjo();
+  assert_ik_joint_range();
   return 0;
 }

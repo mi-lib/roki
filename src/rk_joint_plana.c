@@ -233,6 +233,7 @@ rkJointCom rk_joint_plana = {
   _rkJointPlanaCopyPrp,
   _rkJointPlanaCopyState,
   _rkJointPlanaTestDis,
+  _rkJointDummyVal,
   _rkJointPlanaSetDis,
   _rkJointDummyVal,
   _rkJointDummyVal,

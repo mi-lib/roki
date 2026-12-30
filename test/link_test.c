@@ -113,11 +113,35 @@ void assert_link_detach(void)
   zAssert( rkLinkAttach & rkLinkDetach, result1 && result2 );
 }
 
+void assert_link_conf_to_joint_dis(void)
+{
+  rkLink link;
+  double dmin = 0, dmax = zPIx2, angle, dis;
+  int i;
+  const int n = 100;
+  bool result = true;
+
+  rkLinkInit( &link );
+  rkJointAssign( rkLinkJoint(&link), &rk_joint_revol );
+  rkLinkJointSetMin( &link, &dmin );
+  rkLinkJointSetMax( &link, &dmax );
+  for( i=0; i<n; i++ ){
+    angle = zRandF( zTOL, zPIx2-zTOL );
+    zFrame3DFromPosZYX( rkLinkWldFrame(&link), 0, 0, 0, angle, 0, 0 );
+    rkLinkConfToJointDis( &link );
+    rkLinkJointGetDis( &link, &dis );
+    if( !zEqual( dis, angle, 1.0e-10 ) ) result = false;
+  }
+  rkLinkDestroy( &link );
+  zAssert( rkLinkConfToJointDis (movable range), result );
+}
+
 int main(int argc, char *argv[])
 {
   zRandInit();
   assert_link_shape();
   assert_link_is_included();
   assert_link_detach();
+  assert_link_conf_to_joint_dis();
   return 0;
 }

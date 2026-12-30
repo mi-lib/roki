@@ -220,5 +220,11 @@ rkJoint *rkJointAssignMotorByStr(rkJoint *joint, rkMotorSpecArray *msarray, cons
 
 rkJoint *rkJointFromZTK(rkJoint *joint, rkMotorSpecArray *motorspecarray, ZTK *ztk)
 {
-  return joint->com->_fromZTK( joint, motorspecarray, ztk );
+  double dis[] = { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 };
+
+  if( !joint->com->_fromZTK( joint, motorspecarray, ztk ) ) return NULL;
+  /* displacements might have been read before the movable range. */
+  rkJointGetDis( joint, dis );
+  rkJointSetDis( joint, dis );
+  return joint;
 }

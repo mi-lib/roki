@@ -296,6 +296,7 @@ rkJointCom rk_joint_spher = {
   _rkJointSpherCopyPrp,
   _rkJointSpherCopyState,
   _rkJointSpherTestDis,
+  _rkJointDummyVal,
   _rkJointSpherSetDis,
   _rkJointDummyVal,
   _rkJointDummyVal,

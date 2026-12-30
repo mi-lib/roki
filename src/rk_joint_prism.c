@@ -364,6 +364,7 @@ rkJointCom rk_joint_prism = {
   _rkJointPrismCopyPrp,
   _rkJointPrismCopyState,
   _rkJointPrismTestDis,
+  _rkJointDummyVal,
   _rkJointPrismSetDis,
   _rkJointPrismSetMin,
   _rkJointPrismSetMax,

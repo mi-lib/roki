@@ -44,6 +44,7 @@ ZDEF_STRUCT( __ROKI_CLASS_EXPORT, rkJoint ){
   void getVel(double*);
   void getAcc(double*);
   void getTrq(double*);
+  void retainDis(double*);
   void catDis(double*,double,double*);
   void subDis(double*,double*);
   void updateDisCNT(double*,double);
@@ -75,6 +76,7 @@ ZDEF_DECLED_STRUCT( __ROKI_CLASS_EXPORT, rkJointCom ){
 
   /* joint value manipulation function */
   void (*_test_dis)(rkJoint*,double*,double*); /* test displacements */
+  void (*_retain_dis)(rkJoint*,double*);  /* retain displacements */
   void (*_set_dis)(rkJoint*,double*);     /* set displacements */
   void (*_set_min)(rkJoint*,double*);     /* set minimum displacements */
   void (*_set_max)(rkJoint*,double*);     /* set maximum displacements */
@@ -182,6 +184,12 @@ __ROKI_EXPORT rkJoint *rkJointCopyState(rkJoint *src, rkJoint *dest);
  * rkJointTestDis() tests if the given displacement \a testval is in the movable range of a joint
  * \a joint, and correct it to \a val, if necessary.
  *
+ * rkJointRetainDis() corrects displacements \a dis of a joint \a joint directly. Only the components
+ * of \a dis that represent rotation angles with movable ranges are shifted by multiples of 2 pi to be
+ * within the ranges, so that the attitude does not change. If it is not possible, the closer limit as
+ * a direction is chosen. The other components are not changed.
+ * It does not change the state of \a joint.
+ *
  * rkJointSetDis(), rkJointSetMin(), rJointSetMax(), rkJointSetVel(), rkJointSetAcc() and rkJointSetTrq()
  * set joint displacements, minimum joint displacements, maximum joint displacements, velocities,
  * accelerations and torques \a val to a joint \a joint.
@@ -203,6 +211,7 @@ __ROKI_EXPORT rkJoint *rkJointCopyState(rkJoint *src, rkJoint *dest);
  * None of those functions return any value.
  */
 #define rkJointTestDis(joint,testval,val)    (joint)->com->_test_dis( (joint), testval, val )
+#define rkJointRetainDis(joint,dis)          (joint)->com->_retain_dis( (joint), dis )
 #define rkJointSetDis(joint,val)             (joint)->com->_set_dis( (joint), val )
 #define rkJointSetMin(joint,val)             (joint)->com->_set_min( (joint), val )
 #define rkJointSetMax(joint,val)             (joint)->com->_set_max( (joint), val )
@@ -478,6 +487,7 @@ inline void rkJoint::getMaxDis(double *val){ rkJointGetMax( this, val ); }
 inline void rkJoint::getVel(double *val){ rkJointGetVel( this, val ); }
 inline void rkJoint::getAcc(double *val){ rkJointGetAcc( this, val ); }
 inline void rkJoint::getTrq(double *val){ rkJointGetTrq( this, val ); }
+inline void rkJoint::retainDis(double *dis){ rkJointRetainDis( this, dis ); }
 inline void rkJoint::catDis(double *dis, double k, double *val){ rkJointCatDis( this, dis, k, val ); }
 inline void rkJoint::subDis(double *dis, double *subdis){ rkJointSubDis( this, dis, subdis ); }
 inline void rkJoint::updateDisCNT(double *val, double dt){ rkJointSetDisCNT( this, val, dt ); }
