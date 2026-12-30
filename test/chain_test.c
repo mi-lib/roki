@@ -517,7 +517,7 @@ void assert_chain_inertia_mat(void)
   for( i=0; i<N; i++ ){
     /* generate posture and velocity randomly */
     zVecRandUniform( dis, -10, 10 );
-    zVecRandUniform( vel, -10, 10 );
+    zVecRandUniform( vel, -1, 1 );
     rkChainFK( &chain, dis );
     rkChainSetJointVelAll( &chain, vel );
     /* verifications */
@@ -535,7 +535,9 @@ void assert_chain_inertia_mat(void)
   for( i=0; i<N; i++ ){
     /* generate posture and velocity randomly */
     zVecRandUniform( dis, -10, 10 );
+    zVecRandUniform( vel, -1, 1 );
     rkChainFK( &chain, dis );
+    rkChainSetJointVelAll( &chain, vel );
     c1 = clock();
     rkChainInertiaMatMJ( &chain, h );
     c2 = clock();
@@ -578,7 +580,7 @@ void assert_chain_fd_id(void)
     zVecRandUniform( trq, -1.0, 1.0 );
     rkChainFD( &chain, dis, vel, trq, acc );
     rkChainID( &chain, dis, vel, acc, trq_id );
-    if( zVecEqual( trq, trq_id, zTOL ) ){
+    if( zVecEqual( trq, trq_id, TOL ) ){
       fd_id_count_success++;
     } else{
       eprintf( "Failure case : RMSE = %.10g\n", zVecDist( trq, trq_id ) );

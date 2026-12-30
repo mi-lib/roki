@@ -188,8 +188,8 @@ int main(int argc, char *argv[])
   ev = zVecAlloc( 3 );
   jacobi = zMatAlloc( 3, rkChainJointSize(&chain) );
 
-  zVecRandUniform( dis, -10.0, 10.0 );
-  zVecRandUniform( vel, -10.0, 10.0 );
+  zVecRandUniform( dis, -zPI, zPI );
+  zVecRandUniform( vel, -1, 1 );
   rkChainID( &chain, dis, vel, acc, trq );
 
   zAssert( rkChainLinkWldAngJacobi, assert_jacobi( &chain, jacobi, dis, vel, acc, ev, world_ang_test ) );

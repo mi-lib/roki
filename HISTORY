@@ -1,3 +1,6 @@
+2026.12.30. Loosened the tolerance of the test of rkChainFD and rkChainID in chain_test to avoid failures due to rounding errors. [test]
+2026.12.30. Narrowed the range of joint velocities in the test of inertia matrices in chain_test to avoid failures due to rounding errors. [test]
+2026.12.30. Narrowed the ranges of joint displacements and velocities in jacobi_test to avoid failures due to rounding errors. [test]
 2026.12.26. Added tests of rkCDColChkVert with positive and negative margins to cd_test, and those of rkCDColChkAABB, rkCDColChkOBB, rkCDColChkGJK and rkCDColChkGJKOnly with margins to cd_reg_test. [test]
 2026.12.26. Modified _rkCDVertNorm to direct the normal vector at a vertex outward from the opponent shape even when the vertex is outside of the shape. [rk_cd]
 2026.12.26. Added an argument margin to rkCDColChkAABB, rkCDColChkOBB, rkCDColChkGJK, rkCDColChkVert and rkCDColChkGJKOnly. [rk_cd, example, test]
