@@ -1,3 +1,5 @@
+2026.12.30. Added chain_shape_test to test rkChainShapeConvexDecomp. [test]
+2026.12.30. Added rkChainShapeConvexDecomp to decompose non-convex polyhedra of a kinematic chain into convex polyhedra. [rk_chain]
 2026.12.30. Loosened the tolerance of the test of rkChainFD and rkChainID in chain_test to avoid failures due to rounding errors. [test]
 2026.12.30. Narrowed the range of joint velocities in the test of inertia matrices in chain_test to avoid failures due to rounding errors. [test]
 2026.12.30. Narrowed the ranges of joint displacements and velocities in jacobi_test to avoid failures due to rounding errors. [test]

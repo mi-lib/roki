@@ -34,6 +34,7 @@
 #define RK_WARN_CHAIN_NULL              "null chain specified"
 #define RK_WARN_CHAIN_EMPTY             "empty chain specified"
 #define RK_WARN_CHAIN_SHAPE_ONLY        "create a floating link to assign shape(s)"
+#define RK_WARN_CHAIN_SHAPE_NOT_DECOMPOSED "%s: shape not decomposed into convex polyhedra, left as it is"
 
 #define RK_WARN_IK_CONSTRAINT_ALREADY_REGISTERED "constraint '%s' already registered, replaced"
 #define RK_WARN_IK_CONSTRAINT_DUALLYDEFINED_LINK "duplicate specification of a link '%s'"

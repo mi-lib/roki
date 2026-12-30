@@ -140,6 +140,7 @@ ZDEF_STRUCT( __ROKI_CLASS_EXPORT, rkChain ){
   bool getInertiaMatBiasVec0G(zMat inertia, zVec bias);
 
   zSphere3D *getBoundingBall(zSphere3D *bb);
+  bool convexDecompShape(double tol);
 
   rkChain *fromZTK(ZTK *ztk);
   void fprintZTK(FILE *fp);
@@ -870,6 +871,29 @@ __ROKI_EXPORT zVec3DData *rkChainVertData(rkChain *chain, zVec3DData *data);
  */
 __ROKI_EXPORT zSphere3D *rkChainBoundingBall(rkChain *chain, zSphere3D *bb);
 
+/*! \brief decompose shapes of a kinematic chain into convex polyhedra.
+ *
+ * rkChainShapeConvexDecomp() decomposes non-convex polyhedra of a kinematic chain \a chain into convex
+ * polyhedra, and replaces the original ones with them. Links that have the original shapes are updated to
+ * have the convex polyhedra instead.
+ * \a tol is the tolerance of concavity. See zPH3DConvexDecomp() for details.
+ * ZEO_CONVEX_DECOMP_TOL_DEFAULT is a standard value.
+ * The convex polyhedra are named after the original shape with numbers as "<name>_0", "<name>_1", ..., where
+ * the numbers might not be successive to avoid duplication of names. If the original shape is replaced with
+ * only one convex polyhedron, the name is unchanged. The convex polyhedra have the same optical information
+ * with the original shape, while they do not have any texture.
+ * Convex polyhedra and shapes other than polyhedra are not modified.
+ * Polyhedra that cannot be decomposed, namely, those which are not closed, have faces oriented inward, or
+ * intersect themselves, are left as they are with warning messages.
+ * \return
+ * rkChainShapeConvexDecomp() returns the true value if it succeeds, even if some shapes are left without
+ * being decomposed. If it fails to allocate memory, it returns the false value without modifying \a chain.
+ * \notes
+ * Pointers to the shapes of \a chain become invalid. Call this function before the shapes are referred to
+ * by others, for example, by rkCDRegisterChain().
+ */
+__ROKI_EXPORT bool rkChainShapeConvexDecomp(rkChain *chain, double tol);
+
 /* ZTK */
 
 #define ZTK_TAG_ROKI_CHAIN      "roki::chain"
@@ -1018,6 +1042,7 @@ inline bool rkChain::getInertiaMatBiasVec(zMat inertia, zVec bias){ return rkCha
 inline bool rkChain::getInertiaMatBiasVec0G(zMat inertia, zVec bias){ return rkChainInertiaMatBiasVec0G( this, inertia, bias ); }
 
 inline zSphere3D *rkChain::getBoundingBall(zSphere3D *bb){ return rkChainBoundingBall( this, bb ); }
+inline bool rkChain::convexDecompShape(double tol = ZEO_CONVEX_DECOMP_TOL_DEFAULT){ return rkChainShapeConvexDecomp( this, tol ); }
 
 inline rkChain *rkChain::fromZTK(ZTK *ztk){ return rkChainFromZTK( this, ztk ); }
 inline void rkChain::fprintZTK(FILE *fp){ rkChainFPrintZTK( fp, this ); }
