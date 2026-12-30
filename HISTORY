@@ -1,3 +1,4 @@
+2026.12.30. Added rk_chain_spherify to replace all shapes of a kinematic chain with spheres. [app]
 2026.12.30. Added tests of rkChainShapeFillSphere to chain_shape_test. [test]
 2026.12.30. Added rkChainShapeFillSphere to replace all shapes of a kinematic chain with spheres. [rk_chain, rk_errmsg]
 2026.12.30. Reimplemented rkChainShapeConvexDecomp based on _rkChainShapeReplace. [rk_chain]
