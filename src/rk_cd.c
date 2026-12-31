@@ -467,17 +467,19 @@ void rkCDColChkGJKOnly(rkCD *cd, double margin)
  * point itself if it is inside of the polyhedron. The normal vector is directed outward from the
  * polyhedron, so that it is reversed if the vertex is outside of the polyhedron, which happens only
  * if the margin is positive. */
-static bool _rkCDVertNorm(zPH3D *ph, zVec3D *vert, double margin, zVec3D *norm, zVec3D *pro)
+static bool _rkCDVertNorm(zPH3D *ph, zVec3D *vert, zVec3D *norm, zVec3D *pro)
 {
-  zPH3DBoundaryClosest( ph, vert, pro );
+  double d;
+
+  d = zPH3DSignedClosest( ph, vert, pro );
   _zVec3DSub( pro, vert, norm );
   if( zVec3DIsTiny( norm ) ) return false;
   zVec3DNormalizeNCDRC( norm );
-  if( margin > 0 && !zPH3DPointIsInside( ph, vert, 0 ) ) zVec3DRevDRC( norm );
+  if( d > 0 ) zVec3DRevDRC( norm ); /* vert is outside of ph */
   return true;
 }
 
-static rkCDVert *_rkCDRegisterVert(rkCD *cd, rkCDPair *pair, rkCDVertList *vlist, rkCDCell *cell0, int v_id, double margin)
+static rkCDVert *_rkCDRegisterVert(rkCD *cd, rkCDPair *pair, rkCDVertList *vlist, rkCDCell *cell0, int v_id)
 {
   rkCDVert *v, *cp;
   zVec3D pro, sub, vert;
@@ -513,7 +515,7 @@ static rkCDVert *_rkCDRegisterVert(rkCD *cd, rkCDPair *pair, rkCDVertList *vlist
       flag = true;
     }
   if( zListIsEmpty( &pair->data.vlist ) || !flag ){
-    if( !_rkCDVertNorm( &cell1->data.ph, zPH3DVert(&cell0->data.ph, v_id), margin, &v->data.norm, &v->data.pro ) ){
+    if( !_rkCDVertNorm( &cell1->data.ph, zPH3DVert(&cell0->data.ph, v_id), &v->data.norm, &v->data.pro ) ){
       zFree( v );
       return NULL;
     }
@@ -540,12 +542,12 @@ static int _rkCDPairColChkVert(rkCD *cd, rkCDPair *cp, double margin)
   zListInit( &temp );
   for( i=0; i<zPH3DVertNum(&cp->data.cell[0]->data.ph); i++ )
     if( zPH3DPointIsInside( &cp->data.cell[1]->data.ph, zPH3DVert(&cp->data.cell[0]->data.ph,i), margin ) ){
-      if( _rkCDRegisterVert( cd, cp, &temp, cp->data.cell[0], i, margin ) )
+      if( _rkCDRegisterVert( cd, cp, &temp, cp->data.cell[0], i ) )
         ret++;
     }
   for( i=0; i<zPH3DVertNum(&cp->data.cell[1]->data.ph); i++ )
     if( zPH3DPointIsInside( &cp->data.cell[0]->data.ph, zPH3DVert(&cp->data.cell[1]->data.ph,i), margin ) ){
-      if( _rkCDRegisterVert( cd, cp, &temp, cp->data.cell[1], i, margin ) )
+      if( _rkCDRegisterVert( cd, cp, &temp, cp->data.cell[1], i ) )
         ret++;
     }
   zListDestroy( rkCDVert, &cp->data.vlist );

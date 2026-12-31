@@ -1,3 +1,4 @@
+2026.12.31. Simplified _rkCDVertNorm by using zPH3DSignedClosest, and removed margin from arguments of _rkCDVertNorm and _rkCDRegisterVert. [rk_cd]
 2026.12.30. Debugged ik_test to retry inverse kinematics of PUMA from random postures when it stalls near a singular posture. [test]
 2026.12.30. Debugged link_test to evaluate errors of inertia tensors relatively to their magnitudes. [test]
 2026.12.30. Added a test of rkLinkConfToJointDis with a movable range to link_test. [test]
