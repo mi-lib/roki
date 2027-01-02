@@ -26,7 +26,7 @@ zOption option[] = {
 
 void rcs_usage(void)
 {
-  ZECHO( "Usage: rk_chain_spherify [options] <source .ztk file> [output .ztk file]" );
+  eprintf( "Usage: rk_chain_spherify [options] <source .ztk file> [output .ztk file]\n" );
   zOptionHelp( option );
   exit( 0 );
 }

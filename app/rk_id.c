@@ -33,7 +33,7 @@ zOption option[] = {
 
 void rk_idUsage(void)
 {
-  ZECHO( "Usage: rk_id [options] <chainfile> [seqfile]" );
+  eprintf( "Usage: rk_id [options] <chainfile> [seqfile]\n" );
   zOptionHelp( option );
   exit( 0 );
 }

@@ -24,7 +24,7 @@ zOption option[] = {
 
 void rk_fkUsage(void)
 {
-  ZECHO( "Usage: rk_fk [options] <chainfile> <link name> [seqfile]" );
+  eprintf( "Usage: rk_fk [options] <chainfile> <link name> [seqfile]\n" );
   zOptionHelp( option );
   exit( 0 );
 }
